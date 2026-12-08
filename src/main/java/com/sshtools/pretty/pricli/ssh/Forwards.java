@@ -29,7 +29,7 @@ public class Forwards extends AbstractSelectForward {
 			as.append(Styling.styled(MessageFormat.format(
 					RESOURCES.getString(fwd.type() == ForwardingType.LOCAL ? "local" : "remote"),
 					fwd.request().protocol(), 
-					fwd.request().bindSpec(),  
+					fwd.bindSpec(),  
 					fwd.request().destinationSpec(),
 					"")));
 			
