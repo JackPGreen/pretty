@@ -2,7 +2,7 @@ pipeline {
  	agent none
  	tools {
 		maven 'Maven 3.9.0' 
-		jdk 'JDK 25' 
+		jdk 'Graal JDK 25' 
 	}
 	
 	environment {
@@ -34,6 +34,7 @@ pipeline {
 					 		withMaven(
 					 			globalMavenSettingsConfig: "${env.MAVEN_CONFIG_ID}"
 					 		) {
+                                sh 'rm -fr target/media'
 					 		  	sh 'mvn -U -Dbuild.mediaTypes=unixInstaller,unixArchive,linuxRPM,linuxDeb ' +
 					 		  	   '-Dbuild.projectProperties=$BUILD_PROPERTIES ' +
 					 		  	   '-DbuildInstaller=true -P translate clean package'
@@ -69,17 +70,26 @@ pipeline {
 					 		withMaven(
 					 			globalMavenSettingsConfig: "${env.MAVEN_CONFIG_ID}"
 					 		) {
-					 		  	bat 'mvn -U -Dinstall4j.verbose=true -Dbuild.mediaTypes=windows,windowsArchive ' +
-					 		  	    '"-Dbuild.projectProperties=%BUILD_PROPERTIES%" ' +
-				 		  	        '-DbuildInstaller=true -P translate clean package'
-					 		  	
-					 		  	/* Stash installers */
-			        			stash includes: 'target/media/*', name: 'windows-pretty'
-			        			
-			        			/* Stash updates.xml */
-			        			dir('target/media') {
-									stash includes: 'updates.xml', name: 'windows-pretty-updates-xml'
-			        			}
+                                withCredentials([string(credentialsId: 'windows-signing-etoken-pin', variable: 'SIGNING_PIN')]) {
+                                     withCredentials([usernamePassword(credentialsId: 'athene', usernameVariable: 'ATHENE_USERNAME', passwordVariable: 'ATHENE_PASSWORD')]) {
+                                        
+                                        bat 'del /Q target\\media\\*'
+                                        
+        					 		  	bat 'mvn -U -Dinstall4j.verbose=true -Dbuild.mediaTypes=windows,windowsArchive ' +
+        					 		  	    '"-Dbuild.projectProperties=%BUILD_PROPERTIES%" ' +
+        					 		  	    '-Dathene.repo=jadaptive ' +
+                                            '-Dathene.windows.sign.passphrase="%SIGNING_PIN%" ' +
+        				 		  	        '-DbuildInstaller=true -P translate clean package'
+        					 		  	
+        					 		  	/* Stash installers */
+        			        			stash includes: 'target/media/*', name: 'windows-pretty'
+        			        			
+        			        			/* Stash updates.xml */
+        			        			dir('target/media') {
+        									stash includes: 'updates.xml', name: 'windows-pretty-updates-xml'
+        			        			}
+        			        		}
+        			        	}
 					 		}
         				}
 					}
@@ -104,6 +114,8 @@ pipeline {
 					 		withMaven(
 					 			globalMavenSettingsConfig: "${env.MAVEN_CONFIG_ID}"
 					 		) {
+                                sh 'rm -fr target/media'
+                                
 					 			// -Dinstall4j.disableNotarization=true 
 					 		  	sh 'mvn -U -Dbuild.mediaTypes=macosFolder,macosFolderArchive ' +
 					 		  	   '-Dbuild.projectProperties=$BUILD_PROPERTIES ' +
@@ -143,6 +155,7 @@ pipeline {
     			withMaven(globalMavenSettingsConfig: "${env.MAVEN_CONFIG_ID}"
 		 		) {
 					sh 'mvn clean'
+                    sh 'rm -fr target'
 		 		}
 				
 				/* Unstash installers */

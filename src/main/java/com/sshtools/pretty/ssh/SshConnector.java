@@ -348,36 +348,55 @@ public class SshConnector {
 			}
 			else if(!disableAgent) {
 				try {
-					try (var agent = SshAgentClient.connectOpenSSHAgent("Pretty", agentSocket.orElseGet(this::getDefaultAgentSocket))) {
-						
-						if(ignoreIdentities) {
-							/* Only use agent */
-							if (ssh.authenticate(new ExternalKeyAuthenticator(agent),
-									TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
-								if (verbose)
-									onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedByAgent"), null));
+					try {
+						try (var agent = SshAgentClient.connectOpenSSHAgent("Pretty", agentSocket.orElseGet(this::getDefaultAgentSocket))) {
+							
+							if(ignoreIdentities) {
+								/* Only use agent */
+								if (ssh.authenticate(new ExternalKeyAuthenticator(agent),
+										TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
+									if (verbose)
+										onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedByAgent"), null));
+								}
+							} else {
+								/* Use agent first, then identities */
+								var buf = new StringBuffer();
+								var authenticator = new IdentityFileAuthenticatorWithAgentSupport((keyinfo) -> {
+									return getIdentityPrompt(verbose, buf, keyinfo);
+								}, agent);
+								if (ssh.authenticate(authenticator, TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
+									if (verbose)
+										onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedByAgent"), null));
+								}
+								else {
+									passwordStorage.ifPresent(ps -> ps.reset(new Key("ssh", username, buf.toString())));
+								}
 							}
-						} else {
-							/* Use agent first, then identities */
-							var buf = new StringBuffer();
-							var authenticator = new IdentityFileAuthenticatorWithAgentSupport((keyinfo) -> {
-								return getIdentityPrompt(verbose, buf, keyinfo);
-							}, agent);
-							if (ssh.authenticate(authenticator, TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
-								if (verbose)
-									onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedByAgent"), null));
+							
+						} catch (IOException e) {
+							if (agentSocket.isPresent() && verbose) {
+								onError.ifPresent(c -> c.accept(RESOURCES.getString("failedToConnectToSshAgent"), null));
+							}
+						} catch(IllegalStateException e) {
+							if(e.getCause() instanceof AgentNotAvailableException anae) {
+								throw anae;
 							}
 							else {
+								throw e;
+							}
+						}
+					}
+					catch (AgentNotAvailableException e) {
+						/* Agent not available, but identities are not ignored, so try authenticating with identities. */
+						if(!ignoreIdentities) {
+							var buf = new StringBuffer();
+							var authenticator = new IdentityFileAuthenticator((keyinfo) -> {
+								return getIdentityPrompt(verbose, buf, keyinfo);
+							});
+							if (!ssh.authenticate(authenticator, TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
 								passwordStorage.ifPresent(ps -> ps.reset(new Key("ssh", username, buf.toString())));
 							}
 						}
-						
-					} catch (IOException e) {
-						if (agentSocket.isPresent() && verbose) {
-							onError.ifPresent(c -> c.accept(RESOURCES.getString("failedToConnectToSshAgent"), null));
-						}
-					} catch (AgentNotAvailableException e) {
-						// Purposely ignored
 					}
 					
 					
@@ -448,7 +467,7 @@ public class SshConnector {
 		return tmp;
 	}
 
-	private String getDefaultAgentSocket() {
+	private String getDefaultAgentSocket() throws IllegalStateException {
 		try {
 			return SshAgentClient.getEnvironmentSocket();
 		} catch (AgentNotAvailableException e) {

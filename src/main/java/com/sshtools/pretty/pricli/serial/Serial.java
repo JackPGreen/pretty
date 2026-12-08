@@ -2,6 +2,8 @@ package com.sshtools.pretty.pricli.serial;
 
 import static javafx.application.Platform.runLater;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.text.MessageFormat;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -25,10 +27,10 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.ParentCommand;
-import purejavacomm.CommPortIdentifier;
-import purejavacomm.NoSuchPortException;
-import purejavacomm.SerialPort;
-import purejavacomm.UnsupportedCommOperationException;
+import serial.ffm.SerialPort;
+import serial.ffm.SerialPort.FlowControl;
+import serial.ffm.SerialPort.Parity;
+import serial.ffm.SerialPort.StopBits;
 
 @Command(name = "serial", 
          aliases = { "se" },
@@ -47,163 +49,6 @@ public class Serial implements Callable<Integer> {
 	
 	private final static AtomicInteger counter = new AtomicInteger(1);
 	
-	public enum DataBits {
-		FIVE, SIX, SEVEN, EIGHT;
-		
-		public int toValue() {
-			switch(this) {
-			case FIVE:
-				return SerialPort.DATABITS_5;
-			case SIX:
-				return SerialPort.DATABITS_6;
-			case SEVEN:
-				return SerialPort.DATABITS_7;
-			case EIGHT:
-				return SerialPort.DATABITS_8;
-			default:
-				throw new IllegalStateException();
-			}
-		}
-		
-		public static DataBits fromValue(int value) {
-			switch(value) {
-			case SerialPort.DATABITS_5:
-				return FIVE;
-			case SerialPort.DATABITS_6:
-				return SIX;
-			case SerialPort.DATABITS_7:
-				return SEVEN;
-			case SerialPort.DATABITS_8:
-				return EIGHT;
-			default:
-				return EIGHT;
-			}
-		}
-	}
-	
-	public enum Parity {
-		NONE, ODD, EVEN, MARK, SPACE;
-		
-		public int toValue() {
-			switch(this) {
-			case NONE:
-				return SerialPort.PARITY_NONE;
-			case ODD:
-				return SerialPort.PARITY_ODD;
-			case EVEN:
-				return SerialPort.PARITY_EVEN;
-			case MARK:
-				return SerialPort.PARITY_MARK;
-			case SPACE:
-				return SerialPort.PARITY_SPACE;
-			default:
-				throw new IllegalStateException();
-			}
-		}
-		
-		public static Parity fromValue(int value) {
-			switch(value) {
-			case SerialPort.PARITY_NONE:
-				return NONE;
-			case SerialPort.PARITY_ODD:
-				return ODD;
-			case SerialPort.PARITY_EVEN:
-				return EVEN;
-			case SerialPort.PARITY_MARK:
-				return MARK;
-			case SerialPort.PARITY_SPACE:
-				return SPACE;
-			default:
-				return NONE;
-			}
-		}
-
-		public char toMnemonic() {
-			return name().charAt(0);
-		} 
-	}
-	
-	public enum StopBits {
-		ONE, TWO, ONE_POINT_FIVE;
-		
-		public int toValue() {
-			switch(this) {
-			case ONE:
-				return SerialPort.STOPBITS_1;
-			case TWO:
-				return SerialPort.STOPBITS_2;
-			case ONE_POINT_FIVE:
-				return SerialPort.STOPBITS_1_5;
-			default:
-				return SerialPort.STOPBITS_1;
-			}
-		}
-		
-		public static StopBits fromValue(int value) {
-			switch(value) {
-			case SerialPort.STOPBITS_1:
-				return ONE;
-			case SerialPort.STOPBITS_2:
-				return TWO;
-			case SerialPort.STOPBITS_1_5:
-				return ONE_POINT_FIVE;
-			default:
-				throw new IllegalStateException();
-			}
-		}
-
-		public char toMnemonic() {
-			return name().charAt(0);
-		} 
-	}
-	
-	public enum FlowControl {
-		NONE, RTS_CTS, XON_XOFF;
-		
-		public int toValue() {
-			switch(this) {
-			case NONE:
-				return 0;
-			case RTS_CTS:
-				return 1;
-			case XON_XOFF:
-				return 4;
-			default:
-				throw new IllegalStateException();
-			}
-		}
-
-		public char toMnemonic() {
-			if(this == NONE)
-				return '-';
-			else
-				return name().charAt(0);
-		}
-		
-		public static int toValue(FlowControl in, FlowControl out) {
-			return in.toValue() | out.toValue() << 1;
-		}
-		
-		public static FlowControl[] fromValue(int value) {
-			return new FlowControl[] { FlowControl.fromValueBits(value), FlowControl.fromValueBits(value >> 1) };
-		}
-		
-		private static FlowControl fromValueBits(int value) {
-			switch(value) {
-			case 0:
-				return NONE;
-			case SerialPort.FLOWCONTROL_RTSCTS_IN:
-				return RTS_CTS;
-			case SerialPort.FLOWCONTROL_XONXOFF_IN:
-				return XON_XOFF;
-			default:
-				return NONE;
-			}
-		} 
-	}
-	
-	private static final String DEFAULT_SERIAL_OWNER_NAME = "Pretty";
-	
 	final static ResourceBundle RESOURCES = ResourceBundle.getBundle(Serial.class.getName());
 
 	@Parameters(index = "0", arity = "0..1", paramLabel = "PORT", description = "The serial port. Use 'ports' sub-command to list ports.")
@@ -219,10 +64,9 @@ public class Serial implements Callable<Integer> {
 		if (port.isPresent()) {
 			var portStr = port.get();
 			if (active.isPresent() && portStr.equals(active.get().displayName())) {
-				printPort(active.get().port());
+				printPort(active.get().port().port());
 			} else {
-				var portId = CommPortIdentifier.getPortIdentifier(portStr);
-				var port = (SerialPort) portId.open(DEFAULT_SERIAL_OWNER_NAME, 1000);
+				var port = SerialPort.open(portStr);
 				try {
 					printPort(port);
 				} finally {
@@ -239,19 +83,22 @@ public class Serial implements Callable<Integer> {
 		return 0;
 	}
 
-	private void printPort(SerialPort port) {
-		var flow = FlowControl.fromValue(port.getFlowControlMode());
-		printValue("br", "baud-rate", String.valueOf(port.getBaudRate()));
-		printValue("db", "data-bits", DataBits.fromValue(port.getDataBits()).name());
-		printValue("p", "parity", Parity.fromValue(port.getParity()).name());
-		printValue("sb", "stop-bits", StopBits.fromValue(port.getStopBits()).name());
-		printValue("fi", "flow-in", flow[0].name());
-		printValue("fo", "flow-out", flow[1].name());
-		printValue("ib", "in-buffer-size", String.valueOf(port.getInputBufferSize()));
-		printValue("ob", "out-buffer-size", String.valueOf(port.getOutputBufferSize()));
-		printValue("rf", "recv-framing-byte", String.valueOf(port.getReceiveFramingByte()));
-		printValue("rt", "recv-threshold", String.valueOf(port.getReceiveThreshold()));
-		printValue("r", "recv-timeout", String.valueOf(port.getReceiveTimeout()));
+	private void printPort(SerialPort port) { 
+		try {
+			printValue("br", "baud-rate", String.valueOf(port.baudRate()));
+			printValue("db", "data-bits", String.valueOf(port.dataBits()));
+			printValue("p", "parity", port.parity().name());
+			printValue("sb", "stop-bits", port.stopBits().name());
+			printValue("fl", "flow-ctl", port.flowControl().name());
+		}
+		catch(IOException e) {
+			throw new UncheckedIOException(e);
+		}
+//		printValue("ib", "in-buffer-size", String.valueOf(port.ingetInputBufferSize()));
+//		printValue("ob", "out-buffer-size", String.valueOf(port.getOutputBufferSize()));
+//		printValue("rf", "recv-framing-byte", String.valueOf(port.getReceiveFramingByte()));
+//		printValue("rt", "recv-threshold", String.valueOf(port.getReceiveThreshold()));
+//		printValue("r", "recv-timeout", String.valueOf(port.getReceiveTimeout()));
 	}
 
 	private void printValue(String abrv, String name, String value) {
@@ -288,31 +135,36 @@ public class Serial implements Callable<Integer> {
 		@Override
 		public Integer call() throws Exception {
 			var jline = parent.parent.cli().jline();
-			var e = CommPortIdentifier.getPortIdentifiers();
-			while (e.hasMoreElements()) {
-				var portId = (CommPortIdentifier) e.nextElement();
-				if (portId.getPortType() == CommPortIdentifier.PORT_SERIAL) {
-					var as = new AttributedStringBuilder();
-					as.append(String.format("%-20s", portId.getName()));
-					if (portId.isCurrentlyOwned() && (portOptions == null ||(portOptions.inUse))) {
-						as.style(new AttributedStyle().faint());
-						var mine = parent.active.isPresent() && parent.active.get().displayName().equals(portId.getName());
-						if (mine) {
-							as.style(new AttributedStyle().underline());
-						}
-						as.append(MessageFormat.format(RESOURCES.getString("owned"), portId.getCurrentOwner()));
-						as.style(new AttributedStyle().faintOff());
-						if (mine) {
-							as.style(new AttributedStyle().underlineOff());
-						}
-						as.println(jline);
-					} else if (!portId.isCurrentlyOwned() && (portOptions == null || (portOptions.available))) {
-						as.style(AttributedStyle.BOLD);
-						as.append(RESOURCES.getString("available"));
-						as.style(AttributedStyle.BOLD_OFF);
-						as.println(jline);
-					}
-				}
+			var e = SerialPort.availablePorts();
+			for(var portId : e)  {
+//				if (portId.getPortType() == CommPortIdentifier.PORT_SERIAL) {
+//					var as = new AttributedStringBuilder();
+//					as.append(String.format("%-20s", portId.getName()));
+//					if (portId.isCurrentlyOwned() && (portOptions == null ||(portOptions.inUse))) {
+//						as.style(new AttributedStyle().faint());
+//						var mine = parent.active.isPresent() && parent.active.get().displayName().equals(portId.getName());
+//						if (mine) {
+//							as.style(new AttributedStyle().underline());
+//						}
+//						as.append(MessageFormat.format(RESOURCES.getString("owned"), portId.getCurrentOwner()));
+//						as.style(new AttributedStyle().faintOff());
+//						if (mine) {
+//							as.style(new AttributedStyle().underlineOff());
+//						}
+//						as.println(jline);
+//					} else if (!portId.isCurrentlyOwned() && (portOptions == null || (portOptions.available))) {
+//						as.style(AttributedStyle.BOLD);
+//						as.append(RESOURCES.getString("available"));
+//						as.style(AttributedStyle.BOLD_OFF);
+//						as.println(jline);
+//					}
+//				}
+				
+				var as = new AttributedStringBuilder();
+				as.style(AttributedStyle.BOLD);
+				as.append(portId.name());
+				as.style(AttributedStyle.BOLD_OFF);
+				as.println(jline);
 			}
 			return null;
 		}
@@ -330,7 +182,7 @@ public class Serial implements Callable<Integer> {
 		private Optional<Integer> baudRate;
 		
 		@Option(names = {"--data-bits", "data-bits", "db", "-db", "--db" }, paramLabel = "DATA_BITS", description = "Data bits.")
-		private Optional<DataBits> dataBits;
+		private Optional<Integer> dataBits;
 		
 		@Option(names = {"--stop-bits", "stop-bits", "sb", "-sb", "--sb" }, paramLabel = "STOP_BITS", description = "Stop bits.")
 		private Optional<StopBits> stopBits;
@@ -338,37 +190,18 @@ public class Serial implements Callable<Integer> {
 		@Option(names = {"--parity", "parity", "pt", "-pt", "--pt" }, paramLabel = "PARITY", description = "Parity.")
 		private Optional<Parity> parity;
 		
-		@Option(names = {"--flow-in", "flow-in", "fi", "-fi", "--fi" }, paramLabel = "FLOW", description = "Input flow control.")
-		private Optional<FlowControl> flowIn;
-		
-		@Option(names = {"--flow-out", "flow-out", "fo", "-fo", "--fo" }, paramLabel = "FLOW", description = "Output flow control.")
-		private Optional<FlowControl> flowOut;
-		
-		@Option(names = {"--in-buffer-size", "in-buffer-size", "is", "-is", "--is" }, paramLabel = "BYTES", description = "Input buffer size.")
-		private Optional<Integer> inBufferSize;
-		
-		@Option(names = {"--out-buffer-size", "out-buffer-size", "os", "-os", "--os" }, paramLabel = "BYTES",  description = "Output buffer size.")
-		private Optional<Integer> outBufferSize;
-		
-		@Option(names = {"--rts", "-r" }, paramLabel = "BOOLEAN",  description = "Set or unset RTS if supported.", negatable = true)
-		private Optional<Boolean> rts;
-		
-		@Option(names = {"--dtr", "-d" }, paramLabel = "BOOLEAN",  description = "Set or unset DTR if supported.", negatable = true)
-		private Optional<Boolean> dtr;
+		@Option(names = {"--flow", "flow", "fo", "-fo", "--fo" }, paramLabel = "FLOW", description = "Flow control.")
+		private Optional<FlowControl> flow;
 		
 		@Option(names = {"-N", "--nosave" }, paramLabel = "BOOLEAN",  description = "Do not save any configuration permanently.")
 		private boolean noSave;
 		
 		@Override
 		public Integer call() throws Exception {
-			SerialPort portToConfigure;
+			ActiveSerialPort portToConfigure;
 			var port = parent.port;
 			if(port.isPresent()) {
-				var portId = CommPortIdentifier.getPortIdentifier(port.get());
-				if(portId.isCurrentlyOwned()) {
-					throw new IllegalStateException(MessageFormat.format(RESOURCES.getString("inUse"), port, portId.getCurrentOwner()));
-				}
-				portToConfigure = (SerialPort)portId.open(DEFAULT_SERIAL_OWNER_NAME, 2000);
+				portToConfigure = new ActiveSerialPort(port.get(), SerialPort.open(port.get()));
 			}
 			else {
 				if(parent.active.isPresent()) {
@@ -380,7 +213,7 @@ public class Serial implements Callable<Integer> {
 			}
 			try {
 				configurePort(portToConfigure);
-				parent.parent.cli().result(Styling.styled(MessageFormat.format(RESOURCES.getString("configured"), portToConfigure.getName())).toAttributedString());
+				parent.parent.cli().result(Styling.styled(MessageFormat.format(RESOURCES.getString("configured"), portToConfigure.id())).toAttributedString());
 				return 0;
 			}
 			catch(Exception e) {
@@ -389,80 +222,31 @@ public class Serial implements Callable<Integer> {
 			}
 			finally {
 				if(port.isPresent()) {
-					portToConfigure.close();
+					portToConfigure.port().close();
 				}
 			}
 		}
 		
-		protected void configurePort(SerialPort serialPort) throws UnsupportedCommOperationException {
-			var config = parent.parent.tty().ttyContext().getContainer().getConfiguration().port(serialPort.getName());
-			
-			serialPort.setSerialPortParams(
-				baudRate.orElseGet(() -> config.getInt(Constants.BAUD_RATE_KEY)), 
-				dataBits.map(db -> db.toValue()).orElseGet(() -> config.getEnum(DataBits.class, Constants.DATA_BITS_KEY).toValue()), 
-				stopBits.map(sb -> sb.toValue()).orElseGet(() -> config.getEnum(StopBits.class, Constants.STOP_BITS_KEY).toValue()),
-				parity.map(sb -> sb.toValue()).orElseGet(() -> config.getEnum(Parity.class, Constants.PARITY_KEY).toValue()) 
-			);
+		protected void configurePort(ActiveSerialPort serialPort) {
+			var config = parent.parent.tty().ttyContext().getContainer().getConfiguration().port(serialPort.id());
 
-			var currentFlow = serialPort.getFlowControlMode();
-			var flow = currentFlow;
-			
-			if(flowIn.isPresent()) {
-				flow = ( flow & 0x03 ) | flowIn.get().toValue();
+			try {
+				serialPort.port().baudRate(baudRate.orElseGet(() -> config.getInt(Constants.BAUD_RATE_KEY)));
+				serialPort.port().dataBits(dataBits.orElseGet(() -> config.getInt(Constants.DATA_BITS_KEY)));
+				serialPort.port().stopBits(stopBits.orElseGet(() -> config.getEnum(StopBits.class, Constants.STOP_BITS_KEY)));
+				serialPort.port().parity(parity.orElseGet(() -> config.getEnum(Parity.class, Constants.PARITY_KEY)));
+				serialPort.port().flowControl(flow.orElseGet(() -> config.getEnum(FlowControl.class, Constants.FLOW_KEY)));
+				
+				if(!noSave) {
+					config.put(Constants.BAUD_RATE_KEY, serialPort.port().baudRate());
+					config.put(Constants.DATA_BITS_KEY, serialPort.port().dataBits());
+					config.putEnum(Constants.STOP_BITS_KEY, serialPort.port().stopBits());
+					config.putEnum(Constants.PARITY_KEY, serialPort.port().parity());
+					config.putEnum(Constants.FLOW_KEY, serialPort.port().flowControl());
+				}
 			}
-			else {
-				flow = ( flow & 0x03 ) | config.getEnum(FlowControl.class, Constants.FLOW_IN_KEY).toValue();
-			}
-			
-			if(flowOut .isPresent()) {
-				flow = ( flow & 0x0C ) | ( flowOut.get().toValue() << 1 );
-			}
-			else {
-				flow = ( flow & 0x0C ) | ( config.getEnum(FlowControl.class, Constants.FLOW_OUT_KEY).toValue() << 1 );
-			}
-			
-			if(flow != currentFlow) {
-				serialPort.setFlowControlMode(flow);
-			}
-			
-			if(inBufferSize.isPresent()) {
-				serialPort.setInputBufferSize(inBufferSize.get());
-			}
-			else {
-				serialPort.setInputBufferSize(config.getInt(Constants.IN_BUFFER_SIZE_KEY));
-			}
-			
-			if(outBufferSize.isPresent()) {
-				serialPort.setOutputBufferSize(outBufferSize.get());
-			}
-			else {
-				serialPort.setOutputBufferSize(config.getInt(Constants.OUT_BUFFER_SIZE_KEY));
-			}
-			
-			if (rts.isPresent()) {
-				serialPort.setRTS(rts.get());
-			} else {
-				serialPort.setRTS(config.getBoolean(Constants.DTR_KEY, serialPort.isRTS()));
-			}
-
-			if(dtr.isPresent()) {
-				serialPort.setDTR(dtr.get());
-			}
-			else {
-				serialPort.setDTR(config.getBoolean(Constants.DTR_KEY, serialPort.isDTR()));
-			}
-			
-			if(!noSave) {
-				config.put(Constants.BAUD_RATE_KEY, serialPort.getBaudRate());
-				config.putEnum(Constants.DATA_BITS_KEY, DataBits.fromValue(serialPort.getDataBits()));
-				config.putEnum(Constants.STOP_BITS_KEY, StopBits.fromValue(serialPort.getStopBits()));
-				config.putEnum(Constants.PARITY_KEY, Parity.fromValue(serialPort.getParity()));
-				config.putEnum(Constants.FLOW_IN_KEY, FlowControl.fromValue(serialPort.getFlowControlMode())[0]);
-				config.putEnum(Constants.FLOW_OUT_KEY, FlowControl.fromValue(serialPort.getFlowControlMode())[1]);
-				config.put(Constants.IN_BUFFER_SIZE_KEY, serialPort.getInputBufferSize());
-				config.put(Constants.OUT_BUFFER_SIZE_KEY, serialPort.getOutputBufferSize());
-				config.put(Constants.RTS_KEY, serialPort.isRTS());
-				config.put(Constants.DTR_KEY, serialPort.isDTR());				
+			catch(IOException e) {
+				throw new UncheckedIOException(e);
 			}
 		}
 
@@ -501,17 +285,11 @@ public class Serial implements Callable<Integer> {
 			
 			try {
 				LOG.info("Connecting to {} with timeout {} seconds.", port, timeout.orElse(60));
-				var portId = port.map((p) -> {
-					try {
-						return CommPortIdentifier.getPortIdentifier(p);
-					} catch (NoSuchPortException e) {
-						throw new IllegalStateException(MessageFormat.format(RESOURCES.getString("noSuchPort"), p), e);
-					}
-				}).orElseGet(() -> {
-					var en = CommPortIdentifier.getPortIdentifiers();
-					if (en.hasMoreElements()) {
+				var portId = port.orElseGet(() -> {
+					var en = SerialPort.portIdentifiers().iterator();
+					if (en.hasNext()) {
 						
-						var firstPort = (CommPortIdentifier) en.nextElement();
+						var firstPort = (String) en.next();
 						var history = parent.parent.tty().ttyContext().history("serial-ports");
 						var parentReader = parent.parent.cli().reader();
 						var serialPortReader = LineReaderBuilder.builder()
@@ -524,23 +302,17 @@ public class Serial implements Callable<Integer> {
 						while(true) {
 							var dest = serialPortReader.readLine(
 									Styling.styled(RESOURCES.getString("port")).toAnsi(parent.parent.cli().jline()),
-									Styling.styled(MessageFormat.format(RESOURCES.getString("port.right"), firstPort.getName()))
+									Styling.styled(MessageFormat.format(RESOURCES.getString("port.right"), firstPort))
 											.toAnsi(parent.parent.cli().jline()),
 									(Character) null, null);
 							if(dest.equals("")) {
 								return firstPort;
 							}
 							else {
-								try {
-									var selectedPort = CommPortIdentifier.getPortIdentifier(dest);
-									if(selectedPort.getPortType() == CommPortIdentifier.PORT_SERIAL) {
-										return selectedPort;
-									}
-									else {
-										parent.parent.cli().printError(MessageFormat.format(RESOURCES.getString("notSerial"), dest));
-									}
+								if(SerialPort.portIdentifiers().contains(dest)) {
+									return dest;
 								}
-								catch(NoSuchPortException e) {
+								else {
 									parent.parent.cli().printError(MessageFormat.format(RESOURCES.getString("noSuchPort"), dest));
 								}
 							}
@@ -551,15 +323,18 @@ public class Serial implements Callable<Integer> {
 						throw new IllegalStateException(RESOURCES.getString("noPorts"));
 					}
 				});
-				if(portId.isCurrentlyOwned()) {
-					throw new IllegalStateException(MessageFormat.format(RESOURCES.getString("inUse"), portId.getName(), portId.getCurrentOwner()));
-				}
-				var serialPort = (SerialPort)portId.open(DEFAULT_SERIAL_OWNER_NAME, timeout.map(t -> t.intValue() * 1000).orElse(60000));
+//				if(portId.isCurrentlyOwned()) {
+//					throw new IllegalStateException(MessageFormat.format(RESOURCES.getString("inUse"), portId.getName(), portId.getCurrentOwner()));
+//				}
+				var serialPort = SerialPort.open(portId);
+				var activePort = new ActiveSerialPort(portId, serialPort);
+//				serialPort.timeouts(new Timeouts());
+//						//timeout.map(t -> t.intValue() * 1000).orElse(60000));
 				try {
-					configurePort(serialPort);
-					var proto = new SerialProtocol(serialPort);
+					configurePort(activePort);
+					var proto = new SerialProtocol(new ActiveSerialPort(portId, serialPort));
 					parent.active = Optional.of(proto);
-					parent.parent.cli().result(Styling.styled(MessageFormat.format(RESOURCES.getString("connected"), portId.getName(), proto.port().getBaudRate())).toAttributedString());
+					parent.parent.cli().result(Styling.styled(MessageFormat.format(RESOURCES.getString("connected"), portId, proto.port().port().baudRate())).toAttributedString());
 	
 					if(!noPop) {
 						runLater(parent.parent.cli()::close);

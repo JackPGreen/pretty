@@ -69,12 +69,7 @@ public interface Constants {
 	String DATA_BITS_KEY = "data-bits";
 	String STOP_BITS_KEY = "stop-bits";
 	String PARITY_KEY = "parity";
-	String FLOW_IN_KEY = "flow-out";
-	String FLOW_OUT_KEY = "flow-in";
-	String IN_BUFFER_SIZE_KEY = "in-buffer-size";
-	String OUT_BUFFER_SIZE_KEY = "out-buffer-size";
-	String RTS_KEY = "rts";
-	String DTR_KEY = "dtr";
+	String FLOW_KEY = "flow";
 	
 	// DEBUG
 	String VERBOSE_EXCEPTIONS_KEY = "verbose-exceptions";

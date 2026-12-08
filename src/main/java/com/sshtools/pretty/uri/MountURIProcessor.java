@@ -17,7 +17,7 @@ public class MountURIProcessor implements URIProcessor {
 
 	@Override
 	public String[] schemes() {
-		return new String[] { "local-sftp" };
+		return new String[] { "local-sftp", "local-swebtunnel", "local-webtunnel" };
 	}
 
 	@Override
@@ -33,17 +33,32 @@ public class MountURIProcessor implements URIProcessor {
 	public List<Action> actions(URI uri) {
 		var lst = new ArrayList<Action>();
 		var grp = new ActionGroup("uri", "URI", lst);
-		lst.addAll(List.of(
-			new Action(grp, 
-					ActionType.COMMAND, 
-					"mount", 
-					RESOURCES.getString("mount.label"), 
-					RESOURCES.getString("mount.description"), 
-					"mount", 
-					(KeyCombination)null, 
-					new On[] { On.CONTEXT },
-					new String[] { uri.toString() })
-		));
+		if(uri.getScheme().equals("local-swebtunnel") || uri.getScheme().equals("local-webtunnel")) {
+			lst.addAll(List.of(
+					new Action(grp, 
+							ActionType.COMMAND, 
+							"local-webtunnel", 
+							RESOURCES.getString("local-webtunnel.label"), 
+							RESOURCES.getString("local-webtunnel.description"), 
+							"local-webtunnel", 
+							(KeyCombination)null, 
+							new On[] { On.CONTEXT },
+							new String[] { uri.toString() })
+			));
+		}
+		else {
+			lst.addAll(List.of(
+				new Action(grp, 
+						ActionType.COMMAND, 
+						"mount", 
+						RESOURCES.getString("mount.label"), 
+						RESOURCES.getString("mount.description"), 
+						"mount", 
+						(KeyCombination)null, 
+						new On[] { On.CONTEXT },
+						new String[] { uri.toString() })
+			));
+		}
 		return lst;
 	}
 }

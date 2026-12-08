@@ -12,7 +12,7 @@ import picocli.CommandLine.Command;
 		Cd.class, Chgrp.class, Chmod.class, Df.class, Get.class, Ln.class, Ls.class, Mkdir.class, Pull.class,
 		Push.class, Put.class, Pwd.class, Rename.class, Rm.class, Rmdir.class, Symlink.class, Umask.class,
 		Mount.class, Unmount.class, ListMounts.class, LocalForward.class, Forwards.class,
-		StopForwards.class })
+		StopForwards.class, LocalWebTunnel.class, RemoteForward.class }, usageHelpAutoWidth = true)
 public final class SshCommands implements Callable<Integer>, RootCommand {
 
 	private final Ssh ssh;

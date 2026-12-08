@@ -4,8 +4,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.util.EnumSet;
 import java.util.Optional;
-import java.util.TooManyListenersException;
 
 import org.jline.utils.AttributedStringBuilder;
 import org.jline.utils.AttributedStyle;
@@ -18,15 +18,14 @@ import com.sshtools.pretty.Status.Width;
 import com.sshtools.pretty.Strings;
 import com.sshtools.pretty.TTY;
 import com.sshtools.pretty.TerminalProtocol;
-import com.sshtools.pretty.pricli.serial.Serial.FlowControl;
-import com.sshtools.pretty.pricli.serial.Serial.Parity;
-import com.sshtools.pretty.pricli.serial.Serial.StopBits;
+import com.sshtools.pretty.pricli.serial.ActiveSerialPort;
 import com.sshtools.terminal.api.Emulator;
 import com.sshtools.terminal.emulation.TerminalOutputStream;
 import com.sshtools.terminal.vt.javafx.JavaFXTerminalPanel;
 
-import purejavacomm.SerialPort;
-import purejavacomm.SerialPortEvent;
+import serial.ffm.SerialPort;
+import serial.ffm.SerialPort.SerialEvent;
+
 
 public class SerialProtocol implements TerminalProtocol, Status.Element {
 
@@ -34,27 +33,40 @@ public class SerialProtocol implements TerminalProtocol, Status.Element {
 
 	private TTY tty;
 	private Thread thread;
-	private final SerialPort port;
+	private final ActiveSerialPort port;
 	private final String name;
 	private boolean disconnecting;
 	private Emulator<?, ?, ?> viewport;
 	private final InputStream in;
 	private final OutputStream out;
+	private boolean closed;
+	private final Thread monitor;
 
-	public SerialProtocol(SerialPort port) {
+	public SerialProtocol(ActiveSerialPort port) {
 		this.port = port;
-		name = port.getName();
+		name = port.toString();
+		in = port.port().inputStream();
+		out = port.port().outputStream();
 		try {
-			in = port.getInputStream();
-			out = port.getOutputStream();
+			port.port().events(EnumSet.allOf(SerialEvent.class), disconnecting);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
-		try {
-			port.addEventListener(this::event);
-		} catch (TooManyListenersException e) {
-			throw new IllegalStateException("Failed to add event listener to serial port.", e);
-		}
+		monitor = new Thread(() -> {
+			try {
+				while(!closed) {
+					var evts = port.port().waitEvent();
+					for(var evt : evts) {
+						event(evt);
+					}
+				}
+			}
+			catch (Exception e) {
+				if(!closed) {
+					LOG.error("Serial monitor thread failed.", e);
+				}
+			}
+		}, "SerialProtocol-" + name);
 	}
 
 	@Override
@@ -102,7 +114,7 @@ public class SerialProtocol implements TerminalProtocol, Status.Element {
 			throw new IllegalStateException("Not connected to serial port.");
 
 		try {
-			LOG.info("Detaching serial protocol from port {}", port.getName());
+			LOG.info("Detaching serial protocol from port {}", port.toString());
 			tty.status().remove(this);
 			disconnecting = true;
 			var terminal = tty.terminal();
@@ -120,12 +132,13 @@ public class SerialProtocol implements TerminalProtocol, Status.Element {
 
 	@Override
 	public void close() {
-		port.removeEventListener();
+		closed = true;
+		monitor.interrupt();
 		if (this.tty != null) {
 			detach();
 		}
 		thread.interrupt();
-		port.close();
+		port.port().close();
 	}
 
 	@Override
@@ -138,7 +151,7 @@ public class SerialProtocol implements TerminalProtocol, Status.Element {
 		return Optional.empty();
 	}
 
-	public SerialPort port() {
+	public ActiveSerialPort port() {
 		return port;
 	}
 
@@ -156,7 +169,7 @@ public class SerialProtocol implements TerminalProtocol, Status.Element {
 		vp.write(bldr.toAnsi().getBytes(vp.getCharacterSet()));
 	}
 	
-	private void event(SerialPortEvent event) {
+	private void event(SerialEvent event) {
 //		if (event.getEventType() == SerialPortEvent.BI || event.getEventType() == SerialPortEvent.OE
 //				|| event.getEventType() == SerialPortEvent.FE || event.getEventType() == SerialPortEvent.PE) {
 //			LOG.warn("Serial port {} error: {}", port.getName(), event.getEventType());
@@ -168,36 +181,47 @@ public class SerialProtocol implements TerminalProtocol, Status.Element {
 	}
 
 	private int baudRate() {
-		return port.getBaudRate();
+		try {
+			return port.port().baudRate();
+		} catch (IOException e) {
+			return 0;
+		}
 	}
 
 	private String mnemonics() {
 		var b = new StringBuffer();
-		b.append(port.getDataBits());
-		b.append(Parity.fromValue(port.getParity()).toMnemonic());
-		b.append(StopBits.fromValue(port.getStopBits()).toMnemonic());
-		var fc = FlowControl.fromValue(port.getFlowControlMode());
-		b.append(fc[0].toMnemonic());
-		b.append(fc[1].toMnemonic());
-		if(port.isCD()) {
-			b.append(" CD");
+		try {
+			b.append(port.port().dataBits());
+			b.append(port.port().parity().name().toUpperCase().charAt(0));
+			b.append(port.port().stopBits().ordinal() + 1);
+			b.append(port.port().flowControl().name().toUpperCase().charAt(0));
+			var lineState = port.port().status(serial.ffm.SerialPort.Status.Line);
+			if((lineState & SerialPort.LINE_DCD) != 0) {
+				b.append(" CD");
+			}
+			if((lineState & SerialPort.LINE_DCD) != 0) {
+				b.append(" CTS");
+			}
+			if((lineState & SerialPort.LINE_DSR) != 0) {
+				b.append(" DSR");
+			}
+			if((lineState & SerialPort.DTR) != 0) {
+				b.append(" DTR");
+			}
+			if((lineState & SerialPort.LINE_RING) != 0) {
+				b.append(" RI");
+			}
+			if((lineState & SerialPort.RTS) != 0) {
+				b.append(" RTS");
+			}
+			return b.toString();
 		}
-		if(port.isCTS()) {
-			b.append(" CTS");
+		catch (IOException e) {
+			if(LOG.isDebugEnabled()) {
+				LOG.debug("Failed to get serial port mnemonics.", e);
+			}
+			return "ERR";
 		}
-		if(port.isDSR()) {
-			b.append(" DSR");
-		}
-		if(port.isDTR()) {
-			b.append(" DTR");
-		}
-		if(port.isRI()) {
-			b.append(" RI");
-		}
-		if(port.isRTS()) {
-			b.append(" RTS");
-		}
-		return b.toString();
 	}
 
 	@Override

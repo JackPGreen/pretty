@@ -10,7 +10,7 @@ open module com.sshtools.pretty {
 	requires static org.freedesktop.dbus;
 	requires org.freedesktop.dbus.transport.jre;
 	requires javafx.fxml;
-	requires transitive purejavacomm;
+//	requires transitive purejavacomm;
 	requires com.sshtools.pty4j;
 //	requires pty4j;
 	requires transitive com.sshtools.terminal.vt.javafx;
@@ -58,6 +58,7 @@ open module com.sshtools.pretty {
 	requires com.sshtools.terminal.fonts;
 	requires com.sshtools.terminal.audio;
 	requires com.sshtools.terminal.tektronix;
+	requires serial.ffm;
 	
 	uses URIProcessor;
 	

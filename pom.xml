@@ -11,17 +11,17 @@
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		
-		<javafx.version>25.0.2</javafx.version>
-		<javafx.linux.aarch64.version>25.0.2</javafx.linux.aarch64.version>
+        <javafx.version>27.0.1.1</javafx.version>
+		<javafx.linux.aarch64.version>27.0.1.1</javafx.linux.aarch64.version>
 		
 		<languages>da,nl,fi,fr,de,it,no,pl,ru,sv,es,ja,he,pt</languages>
 		<native.maven.plugin.version>0.9.9</native.maven.plugin.version>
 		<picocli.version>4.7.8-SNAPSHOT</picocli.version>
 		<native.image.version>0.9.1</native.image.version>
 		<jline.version>3.30.7</jline.version>
-		<maverick.synergy.version>3.2.0-SNAPSHOT</maverick.synergy.version>
-		<jajafx.version>0.9.14</jajafx.version>
-		<jfuse.version>0.8.0-beta1</jfuse.version>
+		<maverick.synergy.version>3.2.2-SNAPSHOT</maverick.synergy.version>
+		<jajafx.version>0.9.15</jajafx.version>
+		<jfuse.version>0.8.1</jfuse.version>
 
 		<build.arch>${os.arch}</build.arch>
 		<build.platform>${build.os.family}-${os.arch}</build.platform>
@@ -179,7 +179,7 @@
 					<dependency>
 						<groupId>com.install4j</groupId>
 						<artifactId>install4j-runtime</artifactId>
-						<version>11.0.5</version>
+						<version>13.1.3</version>
 						<scope>compile</scope>
 					</dependency>
 				</dependencies>
@@ -195,7 +195,7 @@
 				<plugin>
 					<groupId>com.install4j</groupId>
 					<artifactId>install4j-maven</artifactId>
-					<version>11.0.5</version>
+                    <version>13.1.3</version>
 				</plugin>
 				<plugin>
 					<groupId>org.codehaus.mojo</groupId>
@@ -205,7 +205,7 @@
 				<plugin>
 					<groupId>com.gluonhq</groupId>
 					<artifactId>gluonfx-maven-plugin</artifactId>
-					<version>1.0.15</version>
+					<version>1.0.27</version>
 				</plugin>
 				<plugin>
 					<groupId>org.apache.maven.plugins</groupId>
@@ -751,7 +751,7 @@
 		<dependency>
 			<groupId>com.install4j</groupId>
 			<artifactId>install4j-runtime</artifactId>
-			<version>11.0.5</version>
+            <version>13.1.3</version>
 
 			<!-- MUST be provided, the runtime is added by I4J itself -->
 			<scope>provided</scope>
@@ -787,11 +787,17 @@
 			<artifactId>pty4j21</artifactId>
 			<version>0.22.3-SNAPSHOT</version> 
 		</dependency>
-		<dependency>
+        <dependency>
+            <groupId>io.calimero</groupId>
+            <artifactId>serial-ffm</artifactId>
+            <version>0.7</version>
+            <scope>compile</scope>
+        </dependency>
+		<!--<dependency>
 			<groupId>org.jetbrains.pty4j</groupId>
 			<artifactId>purejavacomm</artifactId>
 			<version>0.0.11.1</version>
-		</dependency>
+		</dependency>-->
 		<dependency>
 			<groupId>com.github.hypfvieh</groupId>
 			<artifactId>dbus-java-transport-native-unixsocket</artifactId>
@@ -1368,18 +1374,19 @@
 								</goals>
 								<configuration>
 									<!--For install4j11 -->
-                                    <license>${install4j.testing.license}</license>
-                                    <installDir>${install4j11.home}</installDir>
+                                    <license>${install4j.13.license}</license>
+                                    <installDir>${install4j13.home}</installDir>
                                     
 									<variables>
 										<install4j.phase>${install4j.phase}</install4j.phase>
 			                            <install4j.exeSuffix>${install4j.exe.suffix}</install4j.exeSuffix>
 										<install4j.appleId>${install4j.appleId}</install4j.appleId>
 										<install4j.macPkcs12File>${install4j.macPkcs12File}</install4j.macPkcs12File>
-										<install4j.windowsKeystoreIssuer>${install4j.windowsKeystoreIssuer}</install4j.windowsKeystoreIssuer>>
-										<install4j.windowsKeystoreSerial>${install4j.windowsKeystoreSerial}</install4j.windowsKeystoreSerial>>
-										<install4j.windowsKeystoreSubject>${install4j.windowsKeystoreSubject}</install4j.windowsKeystoreSubject>
-										<install4j.updatesBase>${install4j.updatesBase}</install4j.updatesBase>
+										<install4j.athene.api>${athene.api}</install4j.athene.api>>
+                                        <install4j.athene.windows.sign.type>${athene.windows.sign.type}</install4j.athene.windows.sign.type>>
+                                        <install4j.athene.windows.sign.key>${athene.windows.sign.key}</install4j.athene.windows.sign.key>>
+                                        <install4j.athene.windows.sign.passphrase>${athene.windows.sign.passphrase}</install4j.athene.windows.sign.passphrase>
+                                        <install4j.updatesBase>${install4j.updatesBase}</install4j.updatesBase>
 										<install4j.jaulAppId>${install4j.jaulAppId}</install4j.jaulAppId>
 										<install4j.jaulUpdaterId>${install4j.jaulUpdaterId}</install4j.jaulUpdaterId>
 										<install4j.jaulBranches>${install4j.jaulBranches}</install4j.jaulBranches>
@@ -1387,7 +1394,6 @@
                                         <install4j.appleIssuerId>${install4j.appleIssuerId}</install4j.appleIssuerId>
                                         <install4j.appleKeyId>${install4j.appleKeyId}</install4j.appleKeyId>
                                         <install4j.applePrivateKeyFile>${install4j.applePrivateKeyFile}</install4j.applePrivateKeyFile>
-                                        <install4j.safeNet.pin>${install4j.safeNet.pin}</install4j.safeNet.pin>
 										<install4j.timestamp.server>${install4j.timestamp.server}</install4j.timestamp.server>
 									</variables>
 			                        <mediaTypes>${build.mediaTypes}</mediaTypes>
