@@ -3,11 +3,11 @@ package com.sshtools.pretty.ssh;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
-import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -298,10 +298,7 @@ public class SshConnector {
 		sshContext.setPolicy(ForwardingPolicy.ForwardingPolicyBuilder.create().
 				allowAll().
 				build());
-
-		var bldr = SshClientBuilder.create().withTarget(hostname, port).withUsername(username)
-				.withSshContext(sshContext);
-		var ssh = bldr.build();
+		var auths = new ArrayList<SshAuthStep>();
 		
 		if (Objects.nonNull(identityFile)) {
 			/* An explicit identity file is specified, so try authenticating with it. */
@@ -310,41 +307,29 @@ public class SshConnector {
 					onError.ifPresent(c -> c.accept(RESOURCES.getString("identityFileDoesntExist"), null));
 			} else {
 				var file = SshPrivateKeyFileFactory.parse(identityFile);
-				String passphrase = null;
 				var storageServiceName = Base64.getEncoder().encodeToString(file.getFormattedKey());
 				var key = new Key("ssh", username, storageServiceName);
 
-				if (file.isPassphraseProtected()) {
-					passphrase = getCachedSecretOrPrompt(key, RESOURCES.getString("passphrase"));
-				}
-
-				if (!ssh.isConnected()) {
-					ssh = bldr.build();
-				}
-
-				if (!ssh.authenticate(new PrivateKeyFileAuthenticator(identityFile, passphrase),
-						TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
-					passwordStorage.ifPresent(ps -> ps.reset(key));
-					if (verbose)
-						onError.ifPresent(c -> c.accept("identityFileCouldNotAuthenticate", null));
-				}
+				auths.add(new SshAuthStep(new PrivateKeyFileAuthenticator(identityFile, (pinfo) -> {
+					return getCachedSecretOrPrompt(key, RESOURCES.getString("passphrase"));
+				}), 
+						null, 
+						() -> {
+							passwordStorage.ifPresent(ps -> ps.reset(key));
+							if (verbose)
+								onError.ifPresent(c -> c.accept(RESOURCES.getString("identityFileCouldNotAuthenticate"), null));
+						}));
 			}
 		}
 		
-		if (!ssh.isAuthenticated()) {
-			if (!ssh.isConnected()) {
-				ssh = bldr.build();
-			}
-			
 			if(disableAgent && !ignoreIdentities) {
 				/* Agent is disabled, but identities are not ignored, so try authenticating with identities. */
 				var buf = new StringBuffer();
-				var authenticator = new IdentityFileAuthenticator((keyinfo) -> {
+				auths.add(new SshAuthStep(new IdentityFileAuthenticator((keyinfo) -> {
 					return getIdentityPrompt(verbose, buf, keyinfo);
-				});
-				if (!ssh.authenticate(authenticator, TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
+				}), null, () -> {
 					passwordStorage.ifPresent(ps -> ps.reset(new Key("ssh", username, buf.toString())));
-				}
+				}));
 			}
 			else if(!disableAgent) {
 				try {
@@ -353,24 +338,21 @@ public class SshConnector {
 							
 							if(ignoreIdentities) {
 								/* Only use agent */
-								if (ssh.authenticate(new ExternalKeyAuthenticator(agent),
-										TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
+								auths.add(new SshAuthStep(new ExternalKeyAuthenticator(agent), () -> {
 									if (verbose)
 										onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedByAgent"), null));
-								}
+								}, null));
 							} else {
 								/* Use agent first, then identities */
 								var buf = new StringBuffer();
-								var authenticator = new IdentityFileAuthenticatorWithAgentSupport((keyinfo) -> {
+								auths.add(new SshAuthStep(new IdentityFileAuthenticatorWithAgentSupport((keyinfo) -> {
 									return getIdentityPrompt(verbose, buf, keyinfo);
-								}, agent);
-								if (ssh.authenticate(authenticator, TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
+								}, agent), () -> {
 									if (verbose)
 										onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedByAgent"), null));
-								}
-								else {
+								}, () -> {
 									passwordStorage.ifPresent(ps -> ps.reset(new Key("ssh", username, buf.toString())));
-								}
+								}));
 							}
 							
 						} catch (IOException e) {
@@ -390,12 +372,11 @@ public class SshConnector {
 						/* Agent not available, but identities are not ignored, so try authenticating with identities. */
 						if(!ignoreIdentities) {
 							var buf = new StringBuffer();
-							var authenticator = new IdentityFileAuthenticator((keyinfo) -> {
+							auths.add(new SshAuthStep(new IdentityFileAuthenticator((keyinfo) -> {
 								return getIdentityPrompt(verbose, buf, keyinfo);
-							});
-							if (!ssh.authenticate(authenticator, TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
+							}), null, () -> {
 								passwordStorage.ifPresent(ps -> ps.reset(new Key("ssh", username, buf.toString())));
-							}
+							}));
 						}
 					}
 					
@@ -405,56 +386,40 @@ public class SshConnector {
 						onError.ifPresent(c -> c.accept(RESOURCES.getString("noAgent"), null));
 				}
 			}
-		}
 
 
 		if (!ignorePassword) {
-			if (!ssh.isAuthenticated()) {
-				if (ssh.getAuthenticationMethods().contains("password")
-						|| ssh.getAuthenticationMethods().contains("keyboard-interactive")) {
-
-					/*
-					 * TODO this .. and the others like it do not really work properly. There is a
-					 * timing issue. The connection may be on its way to being disconnected, but not
-					 * yet disconnected. There must be a better way to handle this, but for now,
-					 * just try to rebuild the connection if it looks like it's not connected
-					 * anymore, up to 3 times. This is to handle the case where the server
-					 * disconnects immediately after a failed authentication attempt, which is
-					 * common. 
-					 */
-					if (!ssh.isConnected()) {
-						ssh = bldr.build();
-					}
-					var key = new Key("ssh", username, hostname + (port == 22 ? "" : ":" + port));
-
-					for (int i = 0; i < 3 && ssh.isConnected() && !ssh.isAuthenticated(); i++) {
-						LOG.info("Attempting password authentication {} for {}.", i, username);
-						if (!ssh.authenticate(PasswordAuthenticator.of(() -> {
-							var cachedSecretOrPrompt = getCachedSecretOrPrompt(key, RESOURCES.getString("password"));
-							LOG.info("Trying with {} for {}.", cachedSecretOrPrompt, username);
-							return cachedSecretOrPrompt;
-						}), TimeUnit.SECONDS.toMillis(authenticationTimeout))) {
-							LOG.info("Failed, resetting key {}.", key);
-							passwordStorage.ifPresent(ps -> ps.reset(key));
-							break;
-						}
-					}
-				} else {
-					if (verbose)
-						onError.ifPresent(c -> c.accept(RESOURCES.getString("passwordNotSupported"), null));
-				}
-			}
+			var key = new Key("ssh", username, hostname + (port == 22 ? "" : ":" + port));
+			auths.add(new SshAuthStep(PasswordAuthenticator.of(() -> {
+				return getCachedSecretOrPrompt(key, RESOURCES.getString("password"));
+			}), null, () -> {
+				passwordStorage.ifPresent(ps -> ps.reset(key));
+			}));
 		}
 
+		var bldr = SshClientBuilder.create().withTarget(hostname, port).withUsername(username)
+				.withSshContext(sshContext);
+		var ssh = bldr.build();
 		if (!ssh.isConnected()) {
 			throw new IOException("The connection could not be established!");
 		}
+		
+		 for (var authStep : auths) {
+             if (!ssh.isConnected() || ssh.isAuthenticated()) break;
+             var supported = ssh.getAuthenticationMethods();
+             var authenticator = authStep.authenticator();
+             if (supported != null && !supported.isEmpty() && !supported.contains(authenticator.getName())) continue;
+             if(ssh.authenticate(authenticator, authenticationTimeout)) {
+            	 if(authStep.onSuccess() != null)
+					 authStep.onSuccess().run();
+            	 return ssh;
+			 } else {
+				 if(authStep.onFailure() != null)
+					 authStep.onFailure().run();
+			 }
+         }
 
-		if (!ssh.isAuthenticated()) {
-			throw new IOException("The connection could not be authenticated!");
-		}
-
-		return ssh;
+		throw new IOException("The connection could not be authenticated!");
 	}
 
 	protected String getIdentityPrompt(boolean verbose, StringBuffer buf, String keyinfo) {
