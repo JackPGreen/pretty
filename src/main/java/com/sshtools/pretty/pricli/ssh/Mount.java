@@ -71,6 +71,15 @@ public class Mount extends SftpCommand {
 					}
 				}
 			}
+			else if (System.getProperty("os.name", "").toLowerCase().contains("mac")) {
+				var path = Paths.get("/usr/local/lib/libfuse3.9.dylib");
+				if (Files.exists(path)) {
+					builder.setLibraryPath(path.toString());
+				}
+			}
+			else {
+				LOG.warn("No libfuse3 shared library found. Please specify the path using --libpath option.");
+			}
 		});
 
 		var fuseOps = new SFTPFileSystem(path, sftp, builder.errno());

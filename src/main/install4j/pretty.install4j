@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <install4j version="13.2" transformSequenceNumber="13">
-  <directoryPresets config="../../../target/dependencies/common" />
+  <directoryPresets config="./winfsp-2.2.26323.msi" />
   <application name="Pretty" applicationId="74518-1331-6732-9010" mediaDir="target/media" mediaFilePattern="${compiler:sys.shortName}-${compiler:sys.platform}-${compiler:sys.version}" shortName="pretty" publisher="JADAPTIVE Limited" publisherWeb="https://jadaptive.com" version="0.0.1" allPathsRelative="true" convertDotsToUnderscores="false" macVolumeId="ffee23fd2eeafa87" javaMinVersion="25" javaMaxVersion="25">
     <searchSequence>
       <directory location="jre" />
@@ -51,6 +51,7 @@
       <mountPoint id="148" location="mac-aarch64" />
       <mountPoint id="141" location="linux-aarch64" />
       <mountPoint id="142" />
+      <mountPoint id="173" location="3rd-party" />
     </mountPoints>
     <entries>
       <fileEntry mountPoint="24" file="../../../target/pretty.jar" />
@@ -61,6 +62,7 @@
       <dirEntry mountPoint="148" file="../../../target/dependencies/mac-aarch64" subDirectory="linux-aarch64" />
       <dirEntry mountPoint="141" file="../../../target/dependencies/linux-aarch64" subDirectory="linux-aarch64" />
       <fileEntry mountPoint="142" file="../resources/com/sshtools/pretty/icon.png" />
+      <fileEntry mountPoint="173" file="./winfsp-2.2.26323.msi" />
     </entries>
   </files>
   <launchers>
@@ -318,6 +320,29 @@ return console.askOkCancel(message, true);
                   <property name="appCategory" type="enum" class="com.sshtools.jaul.AppCategory" value="GUI" />
                   <property name="forceUser" type="boolean" value="true" />
                 </serializedBean>
+              </action>
+              <action id="174" beanClass="com.install4j.runtime.beans.actions.misc.RunExecutableAction" actionElevationType="elevated" rollbackBarrierExitCode="0">
+                <serializedBean>
+                  <property name="arguments" type="array" elementType="string" length="1">
+                    <element index="0">/passive</element>
+                  </property>
+                  <property name="executable">
+                    <object class="java.io.File">
+                      <string>3rd-party/winfsp-2.2.26323.msi</string>
+                    </object>
+                  </property>
+                  <property name="logArguments" type="boolean" value="true" />
+                  <property name="stderrRedirectionMode" type="enum" class="com.install4j.runtime.installer.helper.launching.OutputRedirectionMode" value="INHERIT" />
+                  <property name="stdinRedirectionMode" type="enum" class="com.install4j.runtime.installer.helper.launching.InputRedirectionMode" value="INHERIT" />
+                  <property name="stdoutRedirectionMode" type="enum" class="com.install4j.runtime.installer.helper.launching.OutputRedirectionMode" value="INHERIT" />
+                  <property name="wait" type="boolean" value="true" />
+                  <property name="workingDirectory">
+                    <object class="java.io.File">
+                      <string>.</string>
+                    </object>
+                  </property>
+                </serializedBean>
+                <condition>Util.isWindows()</condition>
               </action>
             </actions>
             <formComponents>
