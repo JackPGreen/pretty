@@ -9,7 +9,7 @@ A deceptively powerful modern terminal emulator
  * Cross platform, for Linux, Mac OS and Windows.
  * Full emulation of ANSI, VT52, VT100, VT200, VT300 and parts of VT400 and VT500. Also mostly XTERM compatible. 
  * Simple, minimal user interface for day to day usage, or powerful *Sub-shell* for advanced usage.
- * Supports Kitty, iTerm and SIXEL graphics.
+ * Supports Kitty, iTerm, SIXEL, ReGIS an d Waveform graphics.
  * Unambiguous keyboard handling.
  * Transparency.
  * Use for local shells, or remote connections over the built in SSH and Serial support.
@@ -19,6 +19,8 @@ A deceptively powerful modern terminal emulator
  * Unlimited scrollback buffer.
  * Customisable themes, actions, fonts, all with simple *.ini* type files.
  * Full port and domain socket forwarding support over SSH.
+ * Desktop Keyring integration.
+ * SSH Teams integration. 
  
 ## Get Pretty
 
@@ -84,7 +86,7 @@ Pretty is just coming out of alpha stage. Before final release, the following wi
 
  * Shell Integration (as Kitty and iTerm)
  * More theming options
- * Tektronic and REGIS graphics.
+ * Tektronic graphics.
  * Further VT420, VT540. 
  
 ## History

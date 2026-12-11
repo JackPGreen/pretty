@@ -26,6 +26,8 @@ open module com.sshtools.pretty {
 	requires transitive com.sshtools.terminal.iterm2;
 	requires transitive com.sshtools.terminal.regis;
 	
+	requires jdk.crypto.cryptoki;
+	
 	requires transitive java.prefs;
 	requires transitive com.sshtools.jini.config; 
 	requires com.sshtools.jaul;
