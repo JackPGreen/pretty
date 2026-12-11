@@ -36,6 +36,7 @@
         <entry>jkeychain*</entry>
         <entry>jna.*</entry>
         <entry>junixsocket*</entry>
+        <entry>grpc-netty-shaded*</entry>
       </macSearchedJars>
     </codeSigning>
     <jreBundles jdkProviderId="Adoptium" release="25/jdk-25.0.5.1+2">
