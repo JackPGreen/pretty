@@ -10,6 +10,7 @@ import java.util.prefs.Preferences;
 import com.sshtools.jajafx.JajaFXAppWindow;
 import com.sshtools.jaul.UpdateService;
 import com.sshtools.jini.config.Monitor;
+import com.sshtools.pretty.ssh.sshteams.SshTeamsService;
 import com.sshtools.terminal.api.UIToolkit;
 
 import javafx.application.HostServices;
@@ -23,6 +24,8 @@ public interface AppContext {
 	SecretStorage passwords();
 
 	Monitor monitor();
+	
+	Optional<SshTeamsService> sshTeams();
 	
 	void options(Stage owner);
 	

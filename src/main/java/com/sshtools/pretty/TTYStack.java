@@ -54,7 +54,7 @@ public final class TTYStack extends StackPane implements TTYContext, ListChangeL
 	TTYStack(AppContext appContext, Stage stage) {
 
 		setId("emulator-tabs");
-
+		
 		this.appContext = appContext;
 		this.stage = stage;
 

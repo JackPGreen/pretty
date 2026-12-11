@@ -73,6 +73,7 @@ public abstract class AbstractSshCommand implements Callable<Integer> {
 	private SshConnector connector;
 
 	protected SshInstance sshInstance;
+	
 
 	public SshConnector connector() {
 		return connector;
@@ -99,6 +100,10 @@ public abstract class AbstractSshCommand implements Callable<Integer> {
 		} catch (SshException e) {
 			throw new IllegalStateException("Failed to configure host key verification.", e);
 		}
+		parent.ttyContext().getContainer().sshTeams().ifPresent(sshTeamService -> {
+			builder.withSshTeams(sshTeamService);
+		});
+		
 		builder.withDisableAgent(disableAgent);
 		builder.withIgnoreIdentities(ignoreIdentities);
 		builder.withAgentSocket(agentSocket);

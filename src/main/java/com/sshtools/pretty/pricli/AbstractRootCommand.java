@@ -20,7 +20,7 @@ public abstract class AbstractRootCommand implements Callable<Integer>, RootComm
 	@Spec
 	protected CommandSpec spec;
 
-	AbstractRootCommand(TTYContext ttyContext, PricliShell screen, TTY tty) {
+	protected AbstractRootCommand(TTYContext ttyContext, PricliShell screen, TTY tty) {
 		this.ttyContext = ttyContext;
 		this.screen = screen;
 		this.tty = tty;

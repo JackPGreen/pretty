@@ -5,6 +5,7 @@ import com.sshtools.pretty.uri.URIProcessor;
 open module com.sshtools.pretty {
 	exports com.sshtools.pretty;
 	exports com.sshtools.pretty.pricli;
+	exports com.sshtools.pretty.ssh.sshteams; /* TODO: Remove this export when the SshTeamsService is moved to a separate module */
 	requires transitive org.slf4j;
 	requires static uk.co.bithatch.nativeimage.annotations;
 	requires static org.freedesktop.dbus;
@@ -42,6 +43,7 @@ open module com.sshtools.pretty {
 	requires transitive org.jline.builtins;
 	requires org.jline.style;
 	requires org.cryptomator.jfuse.api;
+	requires tools.jackson.databind;
 //	requires com.sshtools.terminal.fonts;
 //	requires transitive org.jfxtras.styles.jmetro;
 
@@ -59,6 +61,8 @@ open module com.sshtools.pretty {
 	requires com.sshtools.terminal.audio;
 	requires com.sshtools.terminal.tektronix;
 	requires serial.ffm;
+	requires com.sshteam.lib;
+	requires com.jadaptive.hsm;
 	
 	uses URIProcessor;
 	

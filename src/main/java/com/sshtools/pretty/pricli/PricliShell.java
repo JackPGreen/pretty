@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.sshtools.pretty.Actions.On;
+import com.sshtools.pretty.pricli.ssh.SshTeams;
 import com.sshtools.pretty.ConsoleProtocol;
 import com.sshtools.pretty.Constants;
 import com.sshtools.pretty.TTY;
@@ -81,6 +82,7 @@ public abstract class PricliShell implements Closeable {
 		registry(RESOURCES.getString("localFileSystem"), new LocalFileSystemCommands(ttyContext, this, tty));
 		registry(RESOURCES.getString("connections"), new ConnectionCommands(ttyContext, this, tty));
 		registry(RESOURCES.getString("terminal"), new TerminalCommands(ttyContext, this, tty));
+		registry(RESOURCES.getString("sshTeams"), new SshTeams(ttyContext, this, tty));
 		registry(RESOURCES.getString("debug"), new DebugCommands(ttyContext, this, tty));
 	}
 	

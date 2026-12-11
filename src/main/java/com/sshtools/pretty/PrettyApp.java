@@ -5,7 +5,6 @@ import static com.sshtools.jajafx.FXUtil.maybeQueue;
 
 import java.net.URL;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -29,8 +28,8 @@ import com.sshtools.jajafx.updateable.UpdateableJajaFXApp;
 import com.sshtools.jajafx.updateable.UpdateableJajaFXAppWindow;
 import com.sshtools.jaul.UpdateService;
 import com.sshtools.jini.config.Monitor;
-import com.sshtools.pretty.Shells.Shell;
-import com.sshtools.pretty.Shells.ShellType;
+import com.sshtools.pretty.ssh.sshteams.SshTeamsDeviceStore;
+import com.sshtools.pretty.ssh.sshteams.SshTeamsService;
 import com.sshtools.terminal.api.UIToolkit;
 import com.sshtools.terminal.vt.javafx.JavaFXUIToolkit;
 
@@ -205,7 +204,8 @@ public class PrettyApp extends UpdateableJajaFXApp<Pretty, PrettyAppWindow> impl
 		private final Configuration configuration;
 		private JajaFXAppWindow<?> optionsWindow;
 		private JajaFXAppWindow<?> actionsOverviewWindow;
-		private final CustomCSS customCSS;
+		private final CustomCSS customCSS;			
+		private final Optional<SshTeamsService> sshTeamService;
 
 		AppContextImpl() {
 			monitor = new Monitor(scheduler());
@@ -216,6 +216,21 @@ public class PrettyApp extends UpdateableJajaFXApp<Pretty, PrettyAppWindow> impl
 			passwords = new DefaultSecretStorage(this);
 			customCSS = new CustomCSS(this);
 			
+			SshTeamsService sshTeamService;
+			try {
+				sshTeamService = new SshTeamsService(new SshTeamsDeviceStore(configuration.dir()));
+			}
+			catch(Throwable t) {
+				LOG.error("Failed to initialize SshTeamsService", t);
+				sshTeamService = null;
+			}
+			this.sshTeamService = Optional.ofNullable(sshTeamService);
+			
+		}
+
+		@Override
+		public Optional<SshTeamsService> sshTeams() {
+			return sshTeamService;
 		}
 
 		@Override

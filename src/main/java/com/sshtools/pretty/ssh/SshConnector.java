@@ -31,6 +31,8 @@ import com.sshtools.common.ssh.SecurityLevel;
 import com.sshtools.common.ssh.SshException;
 import com.sshtools.pretty.SecretStorage;
 import com.sshtools.pretty.SecretStorage.Key;
+import com.sshtools.pretty.ssh.sshteams.SshTeamsCertificateAuthenticator;
+import com.sshtools.pretty.ssh.sshteams.SshTeamsService;
 import com.sshtools.synergy.ssh.SshContext;
 
 public class SshConnector {
@@ -58,6 +60,7 @@ public class SshConnector {
 		private long authenticationTimeout = 120;
 		private Optional<HostKeyVerification> hostKeyVerification = Optional.empty();
 		private Optional<SecretStorage> passwordStorage = Optional.empty();
+		private Optional<SshTeamsService> sshTeams = Optional.empty();
 
 		public Builder(String hostname, String username, int port) {
 			this.hostname = hostname;
@@ -77,6 +80,11 @@ public class SshConnector {
 
 		public Builder onPrompt(Function<String, String> onPrompt) {
 			this.onPrompt = Optional.of(onPrompt);
+			return this;
+		}
+
+		public Builder withSshTeams(SshTeamsService sshTeams) {
+			this.sshTeams  = Optional.of(sshTeams);
 			return this;
 		}
 
@@ -213,6 +221,7 @@ public class SshConnector {
 	private final long authenticationTimeout;
 	private final HostKeyVerification hkv;
 	private final Optional<SecretStorage> passwordStorage;
+	private final Optional<SshTeamsService> sshTeams;
 
 	private SshConnector(Builder bldr) {
 		passwordStorage = bldr.passwordStorage;
@@ -233,6 +242,7 @@ public class SshConnector {
 		onError = bldr.onError;
 		onPrompt = bldr.onPrompt;
 		onMessage = bldr.onMessage;
+		sshTeams = bldr.sshTeams;
 		hkv = bldr.hostKeyVerification.orElseGet(() -> {
 			try {
 				return new KnownHostsFile();
@@ -297,6 +307,15 @@ public class SshConnector {
 
 		sshContext.setPolicy(ForwardingPolicy.ForwardingPolicyBuilder.create().allowAll().build());
 		var auths = new ArrayList<SshAuthStep>();
+		
+
+		sshTeams.ifPresent(teams -> {
+				auths.add(new SshAuthStep(new SshTeamsCertificateAuthenticator(teams, null, false, null, null), null,
+						() -> {
+							if (verbose)
+								onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedBySshTeams"), null));
+						}));
+		});
 
 		if (Objects.nonNull(identityFile)) {
 			/* An explicit identity file is specified, so try authenticating with it. */
