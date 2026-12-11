@@ -5,7 +5,6 @@ import com.sshtools.pretty.uri.URIProcessor;
 open module com.sshtools.pretty {
 	exports com.sshtools.pretty;
 	exports com.sshtools.pretty.pricli;
-	exports com.sshtools.pretty.ssh.sshteams; /* TODO: Remove this export when the SshTeamsService is moved to a separate module */
 	requires transitive org.slf4j;
 	requires static uk.co.bithatch.nativeimage.annotations;
 	requires static org.freedesktop.dbus;
@@ -30,6 +29,7 @@ open module com.sshtools.pretty {
 	requires transitive java.prefs;
 	requires transitive com.sshtools.jini.config; 
 	requires com.sshtools.jaul;
+	requires transitive com.sshteam.lib.hsm; 
 	requires transitive com.sshtools.jajafx; 
 	requires transitive com.sshtools.synergy.client;
 	requires org.controlsfx.controls;

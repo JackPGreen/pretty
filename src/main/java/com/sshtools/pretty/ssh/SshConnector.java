@@ -14,6 +14,8 @@ import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.sshteam.lib.hsm.SshTeamsCertificateAuthenticator;
+import com.sshteam.lib.hsm.SshTeamsService;
 import com.sshtools.agent.client.SshAgentClient;
 import com.sshtools.agent.exceptions.AgentNotAvailableException;
 import com.sshtools.client.ExternalKeyAuthenticator;
@@ -31,8 +33,6 @@ import com.sshtools.common.ssh.SecurityLevel;
 import com.sshtools.common.ssh.SshException;
 import com.sshtools.pretty.SecretStorage;
 import com.sshtools.pretty.SecretStorage.Key;
-import com.sshtools.pretty.ssh.sshteams.SshTeamsCertificateAuthenticator;
-import com.sshtools.pretty.ssh.sshteams.SshTeamsService;
 import com.sshtools.synergy.ssh.SshContext;
 
 public class SshConnector {

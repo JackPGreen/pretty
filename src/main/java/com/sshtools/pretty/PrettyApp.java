@@ -22,14 +22,14 @@ import org.slf4j.LoggerFactory;
 
 import com.install4j.api.launcher.StartupNotification;
 import com.install4j.api.launcher.StartupNotification.Listener;
+import com.sshteam.lib.hsm.SshTeamsDeviceStore;
+import com.sshteam.lib.hsm.SshTeamsService;
 import com.sshtools.jajafx.FXUtil;
 import com.sshtools.jajafx.JajaFXAppWindow;
 import com.sshtools.jajafx.updateable.UpdateableJajaFXApp;
 import com.sshtools.jajafx.updateable.UpdateableJajaFXAppWindow;
 import com.sshtools.jaul.UpdateService;
 import com.sshtools.jini.config.Monitor;
-import com.sshtools.pretty.ssh.sshteams.SshTeamsDeviceStore;
-import com.sshtools.pretty.ssh.sshteams.SshTeamsService;
 import com.sshtools.terminal.api.UIToolkit;
 import com.sshtools.terminal.vt.javafx.JavaFXUIToolkit;
 
