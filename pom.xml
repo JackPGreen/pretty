@@ -304,6 +304,10 @@
             		<groupId>com.google.code.findbugs</groupId>
             		<artifactId>jsr305</artifactId>
             	</exclusion>
+            	<exclusion>
+            		<groupId>com.google.cloud</groupId>
+            		<artifactId>google-cloud-kms</artifactId>
+            	</exclusion>
             </exclusions>
         </dependency>
         <dependency>
