@@ -3,11 +3,13 @@ package com.sshtools.pretty.ssh;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
@@ -57,7 +59,7 @@ public class SshConnector {
 		private Optional<BiConsumer<String, Object[]>> onError = Optional.empty();
 		private Optional<BiConsumer<String, Object[]>> onMessage = Optional.empty();
 		private Optional<Function<String, String>> onPrompt = Optional.empty();
-		private long authenticationTimeout = 120;
+		private long authenticationTimeout = 120_000L;
 		private Optional<HostKeyVerification> hostKeyVerification = Optional.empty();
 		private Optional<SecretStorage> passwordStorage = Optional.empty();
 		private Optional<SshTeamsService> sshTeams = Optional.empty();
@@ -412,8 +414,9 @@ public class SshConnector {
 			auths.add(new SshAuthStep(PasswordAuthenticator.of(() -> {
 				return getCachedSecretOrPrompt(key, RESOURCES.getString("password"));
 			}), null, () -> {
+				LOG.info("Password authentication failed, resetting cached password for {}", key);
 				passwordStorage.ifPresent(ps -> ps.reset(key));
-			}));
+			}, new AtomicInteger(3)));
 		}
 
 		var bldr = SshClientBuilder.create().withTarget(hostname, port).withUsername(username)
@@ -424,19 +427,39 @@ public class SshConnector {
 		}
 
 		for (var authStep : auths) {
-			if (!ssh.isConnected() || ssh.isAuthenticated())
-				break;
-			var supported = ssh.getAuthenticationMethods();
-			var authenticator = authStep.authenticator();
-			if (supported != null && !supported.isEmpty() && !supported.contains(authenticator.getName()))
-				continue;
-			if (ssh.authenticate(authenticator, authenticationTimeout)) {
-				if (authStep.onSuccess() != null)
-					authStep.onSuccess().run();
-			} else {
-				if (authStep.onFailure() != null)
-					authStep.onFailure().run();
+			
+			while (true) {
+				if (!ssh.isConnected() || ssh.isAuthenticated())
+					break;
+				var supported = ssh.getAuthenticationMethods();
+				var authenticator = authStep.authenticator();
+				
+				LOG.info("Attempting authentication with {} : {}", authenticator.getName(), authenticator.getClass().getName());
+				
+				if (supported != null && !supported.isEmpty() && !supported.contains(authenticator.getName())) {
+					LOG.info("   {} is not supported by the server, skipping", authenticator.getName());
+					continue;
+				}
+				
+				if (ssh.authenticate(authenticator, authenticationTimeout)) {
+					LOG.info("   {} succeeded", authenticator.getName());
+					if (authStep.onSuccess() != null)
+						authStep.onSuccess().run();
+				} else {
+					LOG.info("   {} failed", authenticator.getName());
+					if (authStep.onFailure() != null)
+						authStep.onFailure().run();
+				}
+				if(authStep.retryCount().decrementAndGet() > 0) {
+					LOG.info("   {} will be retried, {} attempts remaining", authenticator.getName(), authStep.retryCount().get());
+					if (verbose)
+						onMessage.ifPresent(c -> c.accept(MessageFormat.format(RESOURCES.getString("retryingAuthentication"), authenticator.getName()), null));
+				}
+				else {
+					break;
+				}
 			}
+			
 		}
 
 		if (!ssh.isConnected()) {
@@ -472,11 +495,13 @@ public class SshConnector {
 		if (!passwordStorage.isEmpty()) {
 			var ps = passwordStorage.get();
 			var pw = ps.secret(key, () -> {
+				LOG.info("Prompting for secret for {}@{}:{}", key.username(), key.serviceName(), key.protocol());
 				var str = onPrompt.orElseThrow(() -> new IllegalStateException("No prompt callback set."))
 						.apply(prompt);
 				return str == null ? null : str.toCharArray();
 			});
 			if (pw != null) {
+				LOG.info("Retrieved secret for {}@{}:{}", key.username(), key.serviceName(), key.protocol());
 				return new String(pw);
 			}
 		}

@@ -564,7 +564,7 @@ public class TTY extends StackPane implements Closeable {
 		 */
 		var vp = terminalPanel.getViewport();
 		@SuppressWarnings("unused")
-		var bufferRow = vp.getPage().data().get(vp.displayRowToBufferRow(vp.getPage().cursorY())).clone(0,
+		var bufferRow = vp.getPage().data().get(vp.getPage().cursorY()).clone(0,
 				vp.getPage().data());
 		@SuppressWarnings("unused")
 		var cursorX = vp.getPage().cursorX();
