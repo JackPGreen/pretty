@@ -18,7 +18,7 @@
 		<native.maven.plugin.version>0.9.9</native.maven.plugin.version>
 		<picocli.version>4.7.8-SNAPSHOT</picocli.version>
 		<native.image.version>0.9.1</native.image.version>
-		<jline.version>4.7.1</jline.version>
+		<jline.version>4.7.2-12-SNAPSHOT</jline.version>
 		<maverick.synergy.version>3.2.2-SNAPSHOT</maverick.synergy.version>
 		<jajafx.version>0.9.15</jajafx.version>
 		<jfuse.version>0.8.1</jfuse.version>
@@ -870,7 +870,7 @@
 			<releases />
 		</repository>
         
-        <!-- For 4.7.8-SNAPSHOT of Picocli, still awaiting our merged PR to be released! -->
+        <!-- For 4.7.8-SNAPSHOT of Picocli and 4.7.2-12-SNAPSHOT of JLine, still awaiting our merged PR to be released! -->
 		<repository>
 			<id>ext-snapshots-local</id>
 			<name>artifactory.jadaptive.com-ext-snapshots</name>
