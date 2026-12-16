@@ -76,25 +76,31 @@ public class PricliProtocol implements TerminalProtocol, ResizeListener {
 				shell.attach(reader);
 				tty.attached(this);
 	
-				if(cmd == null) {
-					shell.readCommands();
-					break;
+				TTY.setOnInterrupt(thread::interrupt);
+				try {
+					if(cmd == null) {
+						shell.readCommands();
+						break;
+					}
+					else {
+						try {
+							var result = shell.execute(On.CLI, cmd);
+							LOG.info("Command result: {}", result);
+							if(result == null || ( result instanceof Integer iresult  && iresult != 0 ) ) {
+								reader.readLine(Styling.styled(RESOURCES.getString("returnToExit")).toAnsi(jline));
+								return;
+							}
+							else {
+								break;
+							}
+						}
+						finally {
+							this.cmd = null;
+						}
+					}
 				}
-				else {
-					try {
-						var result = shell.execute(On.CLI, cmd);
-						LOG.info("Command result: {}", result);
-						if(result == null || ( result instanceof Integer iresult  && iresult != 0 ) ) {
-							reader.readLine(Styling.styled(RESOURCES.getString("returnToExit")).toAnsi(jline));
-							return;
-						}
-						else {
-							break;
-						}
-					}
-					finally {
-						this.cmd = null;
-					}
+				finally {
+					TTY.setOnInterrupt(null);
 				}
 			}
 		}

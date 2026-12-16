@@ -18,7 +18,7 @@
 		<native.maven.plugin.version>0.9.9</native.maven.plugin.version>
 		<picocli.version>4.7.8-SNAPSHOT</picocli.version>
 		<native.image.version>0.9.1</native.image.version>
-		<jline.version>3.30.17</jline.version>
+		<jline.version>4.7.1</jline.version>
 		<maverick.synergy.version>3.2.2-SNAPSHOT</maverick.synergy.version>
 		<jajafx.version>0.9.15</jajafx.version>
 		<jfuse.version>0.8.1</jfuse.version>
@@ -795,6 +795,14 @@
 					<groupId>org.jline</groupId>
 					<artifactId>jline</artifactId>
 				</exclusion>
+				<exclusion>
+					<groupId>org.jline</groupId>
+					<artifactId>jline-reader</artifactId>
+				</exclusion>
+                <exclusion>
+                    <groupId>org.jline</groupId>
+                    <artifactId>jline-console</artifactId>
+                </exclusion>
 			</exclusions>
 		</dependency>
 		<dependency>

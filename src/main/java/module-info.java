@@ -65,6 +65,8 @@ open module com.sshtools.pretty {
 	requires serial.ffm;
 	requires com.sshteam.lib;
 	requires com.jadaptive.hsm;
+	requires org.jline.nativ;
+	requires org.jline.terminal.ffm;
 	
 	uses URIProcessor;
 	

@@ -36,6 +36,9 @@ public abstract class AbstractSshCommand implements Callable<Integer> {
 	@Option(names = { "-I", "--ignore-identities" }, description = "ignore default identities in .ssh folder")
 	boolean ignoreIdentities = false;
 
+	@Option(names = { "-S", "--no-sshteams" }, description = "ignore default identities in .ssh folder")
+	boolean noSshTeams = false;
+
 	@Option(names = { "-a",
 			"--agent" }, paramLabel = "SOCKET", description = "the path to the ssh-agent socket or named pipe")
 	Optional<String> agentSocket;
@@ -100,9 +103,11 @@ public abstract class AbstractSshCommand implements Callable<Integer> {
 		} catch (SshException e) {
 			throw new IllegalStateException("Failed to configure host key verification.", e);
 		}
-		parent.ttyContext().getContainer().sshTeams().ifPresent(sshTeamService -> {
-			builder.withSshTeams(sshTeamService);
-		});
+		if(!noSshTeams) {
+			parent.ttyContext().getContainer().sshTeams().ifPresent(sshTeamService -> {
+				builder.withSshTeams(sshTeamService);
+			});
+		}
 		
 		builder.withDisableAgent(disableAgent);
 		builder.withIgnoreIdentities(ignoreIdentities);

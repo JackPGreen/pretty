@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.MessageFormat;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedList;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -308,7 +310,7 @@ public class SshConnector {
 		sshContext.setHostKeyVerification(hkv);
 
 		sshContext.setPolicy(ForwardingPolicy.ForwardingPolicyBuilder.create().allowAll().build());
-		var auths = new ArrayList<SshAuthStep>();
+		var auths = new LinkedList<SshAuthStep>();
 		
 
 		sshTeams.ifPresent(teams -> {
@@ -419,9 +421,12 @@ public class SshConnector {
 			}, new AtomicInteger(3)));
 		}
 
-		var bldr = SshClientBuilder.create().withTarget(hostname, port).withUsername(username)
+		var bldr = SshClientBuilder.create()
+				.withTarget(hostname, port)
+				.withUsername(username)
 				.withSshContext(sshContext);
 		var ssh = bldr.build();
+		
 		if (!ssh.isConnected()) {
 			throw new IOException("The connection could not be established!");
 		}
@@ -431,17 +436,12 @@ public class SshConnector {
 			while (true) {
 				if (!ssh.isConnected() || ssh.isAuthenticated())
 					break;
-				var supported = ssh.getAuthenticationMethods();
 				var authenticator = authStep.authenticator();
 				
 				LOG.info("Attempting authentication with {} : {}", authenticator.getName(), authenticator.getClass().getName());
 				
-				if (supported != null && !supported.isEmpty() && !supported.contains(authenticator.getName())) {
-					LOG.info("   {} is not supported by the server, skipping", authenticator.getName());
-					continue;
-				}
-				
-				if (ssh.authenticate(authenticator, authenticationTimeout)) {
+				var result = ssh.authenticate(Duration.ofMillis(authenticationTimeout), authenticator);
+				if (result.success()) {
 					LOG.info("   {} succeeded", authenticator.getName());
 					if (authStep.onSuccess() != null)
 						authStep.onSuccess().run();

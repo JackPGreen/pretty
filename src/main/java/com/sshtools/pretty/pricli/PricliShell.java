@@ -157,8 +157,8 @@ public abstract class PricliShell implements Closeable {
 							result = null;
 						}
 					}
-
 				} catch (UserInterruptException e) {
+					LOG.info("User interrupted command input.");
 				} catch (EndOfFileException e) {
 					lastWasCtrlD = true;
 					runLater(this::close);

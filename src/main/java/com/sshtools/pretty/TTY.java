@@ -54,8 +54,8 @@ import com.sshtools.terminal.api.events.ViewportEvent;
 import com.sshtools.terminal.api.events.ViewportListener;
 import com.sshtools.terminal.dec.DECEmulator;
 import com.sshtools.terminal.dec.DECModes;
-import com.sshtools.terminal.dec.DECTerminalType;
 import com.sshtools.terminal.dec.DECModes.StatusLineType;
+import com.sshtools.terminal.dec.DECTerminalType;
 import com.sshtools.terminal.emulation.TerminalInputStream;
 import com.sshtools.terminal.emulation.TerminalOutputStream;
 import com.sshtools.terminal.emulation.buffer.FixedSizeInMemoryBufferData;
@@ -129,13 +129,24 @@ public class TTY extends StackPane implements Closeable {
 	final static ResourceBundle RESOURCES = ResourceBundle.getBundle(TTY.class.getName());
 
 	private final static AtomicInteger counter = new AtomicInteger(1);
-
+	
+	private final static ThreadLocal<Runnable> onInterrupt = new ThreadLocal<>();
+	
+	public static void setOnInterrupt(Runnable onInterrupt) {
+		TTY.onInterrupt.set(onInterrupt);
+	}
+	
 	public static Terminal ttyJLine(String termType, Emulator<JavaFXTerminalPanel, ?, ?> vp) {
 		try {
 			var sz = new Size(vp.getColumns(), vp.getRows());
 			LOG.info("Initial shell size to {} x {} # {}", sz.getColumns(), sz.getRows(), termType);
-			var jline = TerminalBuilder.builder().type(termType).size(sz)
-					.streams(new TerminalInputStream(vp), new BufferedOutputStream(new TerminalOutputStream(vp))).build();
+			var jline = TerminalBuilder.builder().
+					type(termType).
+					size(sz).
+					streams(
+						new TerminalInputStream(vp),  
+						new BufferedOutputStream(new TerminalOutputStream(vp))
+					).build();
 
 			return jline;
 		} catch (IOException ioe) {
