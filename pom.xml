@@ -18,7 +18,8 @@
 		<native.maven.plugin.version>0.9.9</native.maven.plugin.version>
 		<picocli.version>4.7.8-SNAPSHOT</picocli.version>
 		<native.image.version>0.9.1</native.image.version>
-		<jline.version>4.7.2-12-SNAPSHOT</jline.version>
+		<jline.version>4.7.1</jline.version>
+        <jline.fork.version>4.7.2-25-SNAPSHOT</jline.fork.version>
 		<maverick.synergy.version>3.2.2-SNAPSHOT</maverick.synergy.version>
 		<jajafx.version>0.9.15</jajafx.version>
 		<jfuse.version>0.8.1</jfuse.version>
@@ -376,20 +377,47 @@
 			<artifactId>jini-config</artifactId>
 			<version>0.6.9</version> 
 		</dependency>
+		
+        <dependency>
+            <groupId>org.jline</groupId>
+            <artifactId>jline-terminal</artifactId>
+            <version>${jline.fork.version}</version>
+        </dependency>
+        
 		<dependency>
 			<groupId>org.jline</groupId>
 			<artifactId>jline-terminal-ffm</artifactId>
 			<version>${jline.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.jline</groupId>
+                    <artifactId>jline-terminal</artifactId>
+                </exclusion>
+            </exclusions>
 		</dependency>
+		
 		<dependency>
-			<groupId>org.jline</groupId>
+			<groupId>org.jline</groupId> 
 			<artifactId>jline-console</artifactId>
 			<version>${jline.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.jline</groupId>
+                    <artifactId>jline-terminal</artifactId>
+                </exclusion>
+            </exclusions>
 		</dependency>
 		<dependency>
 			<groupId>org.jline</groupId>
 			<artifactId>jline-style</artifactId>
 			<version>${jline.version}</version>
+			
+            <exclusions>
+                <exclusion>
+                    <groupId>org.jline</groupId>
+                    <artifactId>jline-terminal</artifactId>
+                </exclusion>
+            </exclusions>
 		</dependency>
 		<dependency>
 			<groupId>me.tongfei</groupId>
