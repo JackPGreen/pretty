@@ -73,7 +73,7 @@ pipeline {
                                 withCredentials([string(credentialsId: 'windows-signing-etoken-pin', variable: 'SIGNING_PIN')]) {
                                      withCredentials([usernamePassword(credentialsId: 'athene', usernameVariable: 'ATHENE_USERNAME', passwordVariable: 'ATHENE_PASSWORD')]) {
                                         
-                                        bat 'del /Q target\\media\\*'
+                                        bat 'if exist target\\media ( del /Q target\\media\\* )'
                                         
         					 		  	bat 'mvn -U -Dinstall4j.verbose=true -Dbuild.mediaTypes=windows,windowsArchive ' +
         					 		  	    '"-Dbuild.projectProperties=%BUILD_PROPERTIES%" ' +
