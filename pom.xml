@@ -382,6 +382,12 @@
             <groupId>org.jline</groupId>
             <artifactId>jline-terminal</artifactId>
             <version>${jline.fork.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.jline</groupId>
+                    <artifactId>jline-native</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         
 		<dependency>
@@ -395,6 +401,18 @@
                 </exclusion>
             </exclusions>
 		</dependency>
+        
+        <dependency>
+            <groupId>org.jline</groupId>
+            <artifactId>jline-native</artifactId>
+            <version>${jline.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.jline</groupId>
+                    <artifactId>jline-terminal</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
 		
 		<dependency>
 			<groupId>org.jline</groupId> 
