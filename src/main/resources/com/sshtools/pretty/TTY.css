@@ -26,11 +26,13 @@
 }
 
 .overlay-info {
-	-fx-background-color: -fx-terminal-fg;
-	-fx-text-fill: -fx-terminal-bg;
+    -fx-background-color: background_color;
+    -fx-border-color: text_color;
+	-fx-text-fill: text_color;
 	-fx-font-weight: bold;
 	-fx-padding: 8px;
 	-fx-background-radius: 8px;
+    -fx-border-radius: 8px;
 }
 
 .vdu-scroll-bar {
