@@ -280,7 +280,7 @@ public class SshConnector {
 	}
 
 	public SshClient connect() throws IOException, SshException {
-		return connect(false, disableAgent, ignoreIdentities, identityFile.orElse(null), true);
+		return connect(false, disableAgent, ignoreIdentities, identityFile.orElse(null), false);
 	}
 
 	public SshClient connect(boolean ignorePassword, boolean verbose) throws IOException, SshException {
@@ -307,6 +307,7 @@ public class SshConnector {
 				sshContext.setPreferredCipherSC(cipher.get());
 			}
 		}
+//		sshContext.setPreferKeyboardInteractiveOverPassword(false);
 		sshContext.setPreferredCompressionCS(compression.orElse("none"));
 		sshContext.setPreferredCompressionSC(compression.orElse("none"));
 		if (kex.isPresent())
@@ -332,7 +333,7 @@ public class SshConnector {
 
 		sshTeams.ifPresent(teams -> {
 				auths.add(new SshAuthStep(new SshTeamsCertificateAuthenticator(teams, null, false, null, null), null,
-						() -> {
+						(res) -> {
 							if (verbose)
 								onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedBySshTeams"), null));
 						}));
@@ -350,7 +351,7 @@ public class SshConnector {
 
 				auths.add(new SshAuthStep(new PrivateKeyFileAuthenticator(identityFile, (pinfo) -> {
 					return getCachedSecretOrPrompt(key, RESOURCES.getString("passphrase"));
-				}), null, () -> {
+				}), null, (res) -> {
 					passwordStorage.ifPresent(ps -> ps.reset(key));
 					if (verbose)
 						onError.ifPresent(c -> c.accept(RESOURCES.getString("identityFileCouldNotAuthenticate"), null));
@@ -366,7 +367,7 @@ public class SshConnector {
 			var buf = new StringBuffer();
 			auths.add(new SshAuthStep(new IdentityFileAuthenticator((keyinfo) -> {
 				return getIdentityPrompt(verbose, buf, keyinfo);
-			}), null, () -> {
+			}), null, (res) -> {
 				passwordStorage.ifPresent(ps -> ps.reset(new Key("ssh", username, buf.toString())));
 			}));
 		} else if (!disableAgent) {
@@ -377,7 +378,7 @@ public class SshConnector {
 
 						if (ignoreIdentities) {
 							/* Only use agent */
-							auths.add(new SshAuthStep(new ExternalKeyAuthenticator(agent), () -> {
+							auths.add(new SshAuthStep(new ExternalKeyAuthenticator(agent), (res) -> {
 								if (verbose)
 									onMessage.ifPresent(
 											c -> c.accept(RESOURCES.getString("authenticatedByAgent"), null));
@@ -387,11 +388,11 @@ public class SshConnector {
 							var buf = new StringBuffer();
 							auths.add(new SshAuthStep(new IdentityFileAuthenticatorWithAgentSupport((keyinfo) -> {
 								return getIdentityPrompt(verbose, buf, keyinfo);
-							}, agent), () -> {
+							}, agent), (res) -> {
 								if (verbose)
 									onMessage.ifPresent(
 											c -> c.accept(RESOURCES.getString("authenticatedByAgent"), null));
-							}, () -> {
+							}, (res) -> {
 								passwordStorage.ifPresent(ps -> ps.reset(new Key("ssh", username, buf.toString())));
 							}));
 						}
@@ -416,7 +417,7 @@ public class SshConnector {
 						var buf = new StringBuffer();
 						auths.add(new SshAuthStep(new IdentityFileAuthenticator((keyinfo) -> {
 							return getIdentityPrompt(verbose, buf, keyinfo);
-						}), null, () -> {
+						}), null, (res) -> {
 							passwordStorage.ifPresent(ps -> ps.reset(new Key("ssh", username, buf.toString())));
 						}));
 					}
@@ -431,10 +432,13 @@ public class SshConnector {
 		if (!ignorePassword) {
 			var key = new Key("ssh", username, hostname + (port == 22 ? "" : ":" + port));
 			auths.add(new SshAuthStep(PasswordAuthenticator.of(() -> {
+				LOG.info("Looking up password for {}@{}:{}", key.username(), key.serviceName(), key.protocol());
 				return getCachedSecretOrPrompt(key, RESOURCES.getString("password"));
-			}), null, () -> {
-				LOG.info("Password authentication failed, resetting cached password for {}", key);
-				passwordStorage.ifPresent(ps -> ps.reset(key));
+			}), null, (res) -> {
+				if(res.credentialsResult()) {
+					LOG.info("Password authentication failed, resetting cached password for {}", key);
+					passwordStorage.ifPresent(ps -> ps.reset(key));
+				}
 			}, new AtomicInteger(3)));
 		}
 
@@ -461,19 +465,20 @@ public class SshConnector {
 				if (result.success()) {
 					LOG.info("   {} succeeded", authenticator.getName());
 					if (authStep.onSuccess() != null)
-						authStep.onSuccess().run();
+						authStep.onSuccess().accept(result);
 				} else {
 					LOG.info("   {} failed", authenticator.getName());
 					if (authStep.onFailure() != null)
-						authStep.onFailure().run();
-				}
-				if(authStep.retryCount().decrementAndGet() > 0) {
-					LOG.info("   {} will be retried, {} attempts remaining", authenticator.getName(), authStep.retryCount().get());
-					if (verbose)
-						onMessage.ifPresent(c -> c.accept(MessageFormat.format(RESOURCES.getString("retryingAuthentication"), authenticator.getName()), null));
-				}
-				else {
-					break;
+						authStep.onFailure().accept(result);
+					
+					if(authStep.retryCount().decrementAndGet() > 0) {
+						LOG.info("   {} will be retried, {} attempts remaining", authenticator.getName(), authStep.retryCount().get());
+						if (verbose)
+							onMessage.ifPresent(c -> c.accept(MessageFormat.format(RESOURCES.getString("retryingAuthentication"), authenticator.getName()), null));
+					}
+					else {
+						break;
+					}
 				}
 			}
 			

@@ -41,6 +41,9 @@ public abstract class AbstractSshCommand implements Callable<Integer> {
 
 	@Option(names = { "-K", "--no-keepalive" }, description = "do not send keepalive messages to the server")
 	boolean noKeepalive = false;
+	
+	@Option(names = { "-v", "--verbose" }, description = "show verbose output")
+	boolean verbose = false;
 
 	@Option(names = { "-a",
 			"--agent" }, paramLabel = "SOCKET", description = "the path to the ssh-agent socket or named pipe")
@@ -151,7 +154,7 @@ public abstract class AbstractSshCommand implements Callable<Integer> {
 			beforeCommand();
 			Styling.styled(MessageFormat.format(RESOURCES.getString("connecting"), connector.username(),
 					connector.hostname(), connector.port())).println(term);
-			var ssh = connector.connect();
+			var ssh = connector.connect(false, verbose);
 			ssh.getConnection().addEventListener(evt -> {
 				if (evt.getId() == EventCodes.EVENT_DISCONNECTED) {
 					maverickConsoleLevel.ifPresent(l -> {

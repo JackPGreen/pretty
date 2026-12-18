@@ -67,7 +67,7 @@ public class Ssh extends AbstractSshCommand {
 				}
 			});
 			hostname = destination.get();
-			var idx = hostname.indexOf('@');
+			var idx = hostname.lastIndexOf('@');
 			if (idx != -1) {
 				username = hostname.substring(0, idx);
 				hostname = hostname.substring(idx + 1);
