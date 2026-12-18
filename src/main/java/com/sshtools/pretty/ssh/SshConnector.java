@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedList;
 import java.util.Objects;
@@ -65,11 +64,21 @@ public class SshConnector {
 		private Optional<HostKeyVerification> hostKeyVerification = Optional.empty();
 		private Optional<SecretStorage> passwordStorage = Optional.empty();
 		private Optional<SshTeamsService> sshTeams = Optional.empty();
+		private boolean keepAlive = true;
 
 		public Builder(String hostname, String username, int port) {
 			this.hostname = hostname;
 			this.username = username;
 			this.port = port;
+		}
+		
+		public Builder withKeepAlive(boolean keepAlive) {
+			this.keepAlive = keepAlive;
+			return this;
+		}
+		
+		public Builder withoutKeepAlive() {
+			return withKeepAlive(false);
 		}
 
 		public Builder onMessage(BiConsumer<String, Object[]> onMessage) {
@@ -226,6 +235,7 @@ public class SshConnector {
 	private final HostKeyVerification hkv;
 	private final Optional<SecretStorage> passwordStorage;
 	private final Optional<SshTeamsService> sshTeams;
+	private final boolean keepAlive;
 
 	private SshConnector(Builder bldr) {
 		passwordStorage = bldr.passwordStorage;
@@ -247,6 +257,7 @@ public class SshConnector {
 		onPrompt = bldr.onPrompt;
 		onMessage = bldr.onMessage;
 		sshTeams = bldr.sshTeams;
+		keepAlive = bldr.keepAlive;
 		hkv = bldr.hostKeyVerification.orElseGet(() -> {
 			try {
 				return new KnownHostsFile();
@@ -307,7 +318,13 @@ public class SshConnector {
 		if (publicKeyAlgortithm.isPresent()) {
 			sshContext.setPreferredPublicKey(publicKeyAlgortithm.get());
 		}
-		sshContext.setHostKeyVerification(hkv);
+		if(keepAlive) {
+			sshContext.setSendIgnorePacketOnIdle(true);
+			sshContext.setKeepAliveInterval(Integer.getInteger("pretty.ssh.keepAlive", 60));
+		}
+		else {
+			sshContext.setSendIgnorePacketOnIdle(false);
+		}
 
 		sshContext.setPolicy(ForwardingPolicy.ForwardingPolicyBuilder.create().allowAll().build());
 		var auths = new LinkedList<SshAuthStep>();

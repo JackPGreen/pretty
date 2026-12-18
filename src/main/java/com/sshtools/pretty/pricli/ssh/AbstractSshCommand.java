@@ -39,6 +39,9 @@ public abstract class AbstractSshCommand implements Callable<Integer> {
 	@Option(names = { "-S", "--no-sshteams" }, description = "ignore default identities in .ssh folder")
 	boolean noSshTeams = false;
 
+	@Option(names = { "-K", "--no-keepalive" }, description = "do not send keepalive messages to the server")
+	boolean noKeepalive = false;
+
 	@Option(names = { "-a",
 			"--agent" }, paramLabel = "SOCKET", description = "the path to the ssh-agent socket or named pipe")
 	Optional<String> agentSocket;
@@ -117,6 +120,7 @@ public abstract class AbstractSshCommand implements Callable<Integer> {
 		builder.withCompression(compression);
 		builder.withPasswordStorage(parent.cli().tty().ttyContext().getContainer().passwords());
 		builder.withKex(kex);
+		builder.withKeepAlive(!noKeepalive);
 		builder.withMac(kex);
 		builder.withSecurityLevel(securityLevel);
 		builder.withPublicKeyAlgortithm(publicKeyAlgortithm);
