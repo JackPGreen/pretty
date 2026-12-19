@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.MessageFormat;
@@ -37,7 +39,7 @@ public class Record implements Callable<Integer> {
 			buffer.startRecording(Files.newBufferedWriter(path));
 		} else
 			throw new IllegalStateException(RESOURCES.getString("alreadyRecording"));
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("recording"), path.getFileName().toString()));
+		result(path, MessageFormat.format(RESOURCES.getString("recording"), path.getFileName().toString()));
 		return 0;
 	}
 }

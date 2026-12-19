@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.MessageFormat;
@@ -28,7 +30,7 @@ public class Lmkdir extends LocalFileCommand {
 	public Integer call() throws Exception {
 		var dir = expandLocalSingle(directory);
 		Files.createDirectories(dir);
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("lmkdir"), dir));
+		result(dir, MessageFormat.format(RESOURCES.getString("lmkdir"), dir));
 		return 0;
 	}
 

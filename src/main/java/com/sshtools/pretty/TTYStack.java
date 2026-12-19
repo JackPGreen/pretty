@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.ResourceBundle;
+import java.util.stream.Stream;
 
 import org.jline.reader.impl.history.DefaultHistory;
 import org.slf4j.Logger;
@@ -97,6 +98,11 @@ public final class TTYStack extends StackPane implements TTYContext, ListChangeL
 	}
 
 	@Override
+	public Stream<TTY> allTTYS() {
+		return tabs.getTabs().stream().map(t -> (TTY) t.getUserData());
+	}
+
+	@Override
 	public Optional<TTY> activeTty() {
 //		if (getChildren().isEmpty())
 //			return Optional.empty();
@@ -174,9 +180,8 @@ public final class TTYStack extends StackPane implements TTYContext, ListChangeL
 	}
 
 	@Override
-	public void newTab(TTYRequest request) {
+	public TTY newTab(TTYRequest request) {
 
-		try {
 			LOG.info("New tab in stack {}", hashCode());
 			
 			var tty = newTty(request);
@@ -218,14 +223,12 @@ public final class TTYStack extends StackPane implements TTYContext, ListChangeL
 			
 			
 			updateStageTitle();
-		} catch (Exception e) {
-			LOG.error("Failed to add tab.", e);
-		}
+			
+			return tty;
 	}
 
 	@Override
-	public void splitTab(TTY other, TTYRequest request, Orientation orientation) {
-		try {
+	public TTY splitTab(TTY other, TTYRequest request, Orientation orientation) {
 			LOG.info("New tab in stack {}", hashCode());
 			
 			var otherTab = findTabForTty(other);
@@ -237,10 +240,8 @@ public final class TTYStack extends StackPane implements TTYContext, ListChangeL
 			
 			
 			updateStageTitle();
-		} catch (Exception e) {
-			LOG.error("Failed to add tab.", e);
-		}
-		
+			
+			return tty;
 	}
 
 	@Override
@@ -260,8 +261,9 @@ public final class TTYStack extends StackPane implements TTYContext, ListChangeL
 	}
 
 	@Override
-	public void renameTab(TTY tty) {
+	public TTY renameTab(TTY tty) {
 		renameTab(tty, findTabForTty(tty));
+		return tty;
 	}
 
 	public void select(TTY tty) {

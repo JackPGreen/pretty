@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.resultMessage;
+
 import java.text.MessageFormat;
 import java.util.ResourceBundle;
 import java.util.concurrent.Callable;
@@ -43,7 +45,7 @@ public class Scroll implements Callable<Integer> {
 		@Override
 		public Integer call() throws Exception {
 			parent.parent.tty().terminal().getViewport().setWindowBase(0);
-			parent.parent.cli().result(RESOURCES.getString("scrolledToTop"));
+			resultMessage(RESOURCES.getString("scrolledToTop"));
 			return  0;
 		}
 
@@ -58,7 +60,7 @@ public class Scroll implements Callable<Integer> {
 		@Override
 		public Integer call() throws Exception {
 			parent.parent.tty().terminal().getViewport().scrollToEnd();
-			parent.parent.cli().result(RESOURCES.getString("scrolledToBottom"));
+			resultMessage(RESOURCES.getString("scrolledToBottom"));
 			return 0;
 		}
 
@@ -77,7 +79,7 @@ public class Scroll implements Callable<Integer> {
 		public Integer call() throws Exception {
 			var vp = parent.parent.tty().terminal().getViewport();
 			vp.setWindowBase(vp.getPage().windowBase() + lines);
-			parent.parent.cli().result(MessageFormat.format(RESOURCES.getString("scrolledLines"), lines));
+			resultMessage(MessageFormat.format(RESOURCES.getString("scrolledLines"), lines));
 			return 0;
 		}
 
@@ -96,7 +98,7 @@ public class Scroll implements Callable<Integer> {
 		public Integer call() throws Exception {
 			var vp = parent.parent.tty().terminal().getViewport();
 			vp.setWindowBase(vp.getPage().windowBase() + (pages * vp.getRows()));
-			parent.parent.cli().result(MessageFormat.format(RESOURCES.getString("scrolledPages"), pages));
+			resultMessage(MessageFormat.format(RESOURCES.getString("scrolledPages"), pages));
 			return 0;
 		}
 	}

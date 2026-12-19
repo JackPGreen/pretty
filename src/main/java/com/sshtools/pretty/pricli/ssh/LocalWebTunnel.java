@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.net.URI;
 import java.util.ResourceBundle;
 
@@ -40,7 +42,7 @@ public class LocalWebTunnel extends SftpCommand {
 		Pretty.getInstance().getFXApp().getHostServices()
 				.showDocument((uriObj.getScheme().equals("local-swebtunnel") ? "https" : "http") + "://localhost:"
 						+ bound.boundPort().orElseGet(() -> 443) + uriObj.getPath());
-		parent.cli().result(RESOURCES.getString("tunneling"));
+		result(bound.bindSpec(), RESOURCES.getString("tunneling"));
 
 		return 0;
 	}

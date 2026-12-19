@@ -41,10 +41,10 @@ public class Forwards extends AbstractSelectForward {
 	@Override
 	protected void noMatch() {
 		if(type.isEmpty() && protocol.isEmpty() && identifiers.isEmpty()) {
-			parent.cli().result(RESOURCES.getString("noForwards"));
+			throw new IllegalStateException(RESOURCES.getString("noForwards"));
 		}
 		else {
-			parent.cli().result(RESOURCES.getString("noForwardsMatch"));	
+			throw new IllegalStateException(RESOURCES.getString("noForwardsMatch"));	
 		}
 	}
 

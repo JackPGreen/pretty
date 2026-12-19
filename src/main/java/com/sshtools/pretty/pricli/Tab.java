@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+import static com.sshtools.pretty.pricli.ResultData.resultMessage;
 import static javafx.application.Platform.runLater;
 
 import java.text.MessageFormat;
@@ -57,7 +59,7 @@ public class Tab implements Callable<Integer> {
 				parent.parent.cli().jline().writer().println(parent.parent.tty().shortTitle().get());
 			}
 			else {
-				parent.parent.cli().result(MessageFormat.format(RESOURCES.getString("titleSet"), parent.parent.tty().protocol().displayName(), title));
+				result(title, MessageFormat.format(RESOURCES.getString("titleSet"), parent.parent.tty().protocol().displayName(), title));
 				runLater(() -> {
 					parent.parent.tty().userTitle().set(title);
 				});
@@ -103,7 +105,7 @@ public class Tab implements Callable<Integer> {
 						});
 					});
 				}
-				parent.parent.cli().result(MessageFormat.format(RESOURCES.getString("colorSet"), parent.parent.tty().protocol().displayName(), color));
+				resultMessage(MessageFormat.format(RESOURCES.getString("colorSet"), parent.parent.tty().protocol().displayName(), color));
 			}
 			return 0;
 		}
@@ -121,7 +123,7 @@ public class Tab implements Callable<Integer> {
 		
 		@Override
 		public Integer call() throws Exception {
-			parent.parent.cli().result(MessageFormat.format(RESOURCES.getString("detached"), parent.parent.tty().shortTitle().get()));
+			resultMessage(MessageFormat.format(RESOURCES.getString("detached"), parent.parent.tty().shortTitle().get()));
 			runLater(() -> {
 				parent.parent.ttyContext().detachTab(parent.parent.tty());
 				parent.parent.cli().close();

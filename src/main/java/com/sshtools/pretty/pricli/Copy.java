@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +52,7 @@ public class Copy implements Callable<Integer> {
 		}
 		clipContent.putString(sel);
 		parent.tty().setClipboard(clipContent);
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("copied"), sel.length()));
+		result(sel, MessageFormat.format(RESOURCES.getString("copied"), sel.length()));
 		return 0;
 	}
 }

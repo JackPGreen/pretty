@@ -22,7 +22,7 @@ public class Lcd extends LocalFileCommand {
 	public Integer call() throws Exception {
 		var resolvedPath = expandLocalSingle(path);
 		parent.cli().cwd(resolvedPath);
-		parent.cli().result(resolvedPath.toString());
+		ResultData.result(resolvedPath);
 		return 0;
 	}
 }

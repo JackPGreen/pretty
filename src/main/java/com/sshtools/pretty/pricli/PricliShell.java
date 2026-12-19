@@ -53,7 +53,6 @@ public abstract class PricliShell implements Closeable {
 	
 	private AtomicBoolean canExit = new AtomicBoolean();
 	private Path workingDirectory = Paths.get(System.getProperty("user.dir"));
-	private AttributedString result;
 	private String rightPrompt;
 	private JavaFXTerminalPanel terminal;
 	private TTY tty;
@@ -131,7 +130,9 @@ public abstract class PricliShell implements Closeable {
 					if (line.length() > 0)
 						systemRegistry.execute(line);
 					
-
+					ResultData<Object> resultData = ResultData.get();
+					AttributedString result = resultData.attributedMessage();
+					
 					if(result != null) {
 						try {
 							var el = jline.getStringCapability(Capability.cursor_up);
@@ -205,14 +206,6 @@ public abstract class PricliShell implements Closeable {
 
 	public JavaFXTerminalPanel terminal() {
 		return terminal;
-	}
-	
-	public void result(String result) {
-		result(Styling.styled(result).toAttributedString());
-	}
-	
-	public void result(AttributedString result) {
-		this.result = result;
 	}
 	
 	public void rightPrompt(String rightPrompt) {

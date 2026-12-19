@@ -236,7 +236,12 @@ public final class PricliCommandRegistry implements CommandRegistry, ConsoleEngi
 		var arguments = new ArrayList<String>();
 		arguments.add(command);
 		arguments.addAll(Arrays.stream(args).map(Object::toString).toList());
-		return cmd.execute(arguments.toArray(new String[0]));
+		var res = cmd.execute(arguments.toArray(new String[0]));
+		var rdata = ResultData.get();
+		if(rdata != null) {
+			return rdata;
+		}
+		return res;
 	}
 
 	/**

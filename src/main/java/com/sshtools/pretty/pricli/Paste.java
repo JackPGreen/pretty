@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.Optional;
@@ -49,7 +51,7 @@ public class Paste implements Callable<Integer> {
 			pasted =data.length(); 
 			parent.tty().textToHost(parent.getTarget(target), data);
 		}
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("pasted"), pasted));
+		result(pasted, MessageFormat.format(RESOURCES.getString("pasted"), pasted));
 		return 0;
 	}
 }

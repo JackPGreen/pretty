@@ -2,13 +2,12 @@ package com.sshtools.pretty;
 
 import java.text.MessageFormat;
 import java.util.ResourceBundle;
+import java.util.stream.Stream;
 
 import org.kordamp.ikonli.fontawesome5.FontAwesomeRegular;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 import org.kordamp.ikonli.javafx.FontIcon;
-import org.scenicview.ScenicView;
 
-import com.sshtools.jajafx.JajaFXAppWindow;
 import com.sshtools.jajafx.TitleBar;
 import com.sshtools.jajafx.updateable.UpdateableJajaFXAppWindow;
 import com.sshtools.jini.Data.Handle;
@@ -19,11 +18,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.MouseButton;
 import javafx.scene.paint.Color;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.WindowEvent;

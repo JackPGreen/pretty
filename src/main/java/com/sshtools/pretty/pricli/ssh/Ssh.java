@@ -1,5 +1,6 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
 import static javafx.application.Platform.runLater;
 
 import java.text.MessageFormat;
@@ -145,9 +146,9 @@ public class Ssh extends AbstractSshCommand {
 		var ssh = instance().client();
 		var cli = parent.cli();
 		if (ssh.isAuthenticated()) {
-			cli.result(MessageFormat.format(RESOURCES.getString("authenticated"), username));
+			result(MessageFormat.format(RESOURCES.getString("authenticated"), username));
 		} else {
-			cli.result(MessageFormat.format(RESOURCES.getString("authenticationFailed"), username));
+			result(MessageFormat.format(RESOURCES.getString("authenticationFailed"), username));
 			return 2;
 		}
 

@@ -1,6 +1,7 @@
 package com.sshtools.pretty.pricli;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -166,7 +167,31 @@ public final class PricliPopup {
 		
 		shell.attach(reader);
 	}
+
+	public List<String> execute(List<String> command) throws Exception {
+		Object res = shell.execute(On.REMOTE, formatCommand(command));
+		if(res instanceof Collection<?> list) {
+			return list.stream().map(Object::toString).toList();
+		}
+		else if(res == null) {
+			return List.of();
+		}
+		else {
+			return List.of(res.toString());
+		}
+	}
 	
+	private String formatCommand(List<String> command) {
+		return String.join(" ", command.stream().map(s -> {
+			if(s.contains(" ")) {
+				return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+			}
+			else {
+				return s;
+			}
+		}).toList());
+	}
+
 	public JavaFXTerminalPanel terminal() {
 		return term;
 	}

@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.text.MessageFormat;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -66,7 +68,7 @@ public class Features implements Callable<Integer> {
 					attrStr.style(AttributedStyle.BOLD_OFF);
 					attrStr.append(RESOURCES.getString(wantEnabled ? "on" : "off"));
 					
-					parent.cli().result(attrStr.toAttributedString());
+					result(enabled, attrStr.toAttributedString());
 				}
 			}, () -> {
 				printFeature(vp, jline, feature);

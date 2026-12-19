@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -111,7 +113,7 @@ public class Mount extends SftpCommand {
 			ssh.getConnection().addEventListener(mnt);
 			ActiveMount.mounts.put(name, mnt);
 
-			parent.cli().result(Styling.styled(MessageFormat.format(RESOURCES.getString("mounted"), name, mountPoint))
+			result(mountPoint, Styling.styled(MessageFormat.format(RESOURCES.getString("mounted"), name, mountPoint))
 					.toAttributedString());
 
 		} catch (IllegalArgumentException | FuseMountFailedException | IOException e) {

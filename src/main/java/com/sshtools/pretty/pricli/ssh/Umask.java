@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.text.MessageFormat;
 import java.util.ResourceBundle;
 
@@ -16,7 +18,7 @@ public class Umask extends SftpCommand {
 	@Override
 	public Integer call() throws Exception {
 		sftpClient().umask(umask);
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("set"), umask));
+		result(umask, MessageFormat.format(RESOURCES.getString("set"), umask));
 		return 0;
 	}
 	

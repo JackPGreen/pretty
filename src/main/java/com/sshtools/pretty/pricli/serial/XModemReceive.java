@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.serial;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Path;
@@ -52,7 +54,7 @@ public class XModemReceive extends AbstractModemSendOrReceive {
 			}
 		});
 		
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("received"), path.getFileName().toString()));
+		result(path, MessageFormat.format(RESOURCES.getString("received"), path.getFileName().toString()));
 		return 0;
 	}
 }

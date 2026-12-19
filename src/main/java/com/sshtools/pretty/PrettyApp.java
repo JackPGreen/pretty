@@ -5,11 +5,14 @@ import static com.sshtools.jajafx.FXUtil.maybeQueue;
 
 import java.net.URL;
 import java.nio.file.Path;
+import java.text.MessageFormat;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.prefs.Preferences;
 
@@ -30,12 +33,19 @@ import com.sshtools.jajafx.updateable.UpdateableJajaFXApp;
 import com.sshtools.jajafx.updateable.UpdateableJajaFXAppWindow;
 import com.sshtools.jaul.UpdateService;
 import com.sshtools.jini.config.Monitor;
+import com.sshtools.pretty.PrettyRemoteServer.AuthenticationHandler;
+import com.sshtools.pretty.PrettyRemoteServer.Backend;
+import com.sshtools.pretty.PrettyRemoteServer.Session;
 import com.sshtools.terminal.api.UIToolkit;
 import com.sshtools.terminal.vt.javafx.JavaFXUIToolkit;
 
 import javafx.application.HostServices;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.ButtonBar.ButtonData;
+import javafx.scene.control.ButtonType;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -51,7 +61,7 @@ import uk.co.bithatch.nativeimage.annotations.Reflectable;
 
 @Bundle
 @Reflectable
-public class PrettyApp extends UpdateableJajaFXApp<Pretty, PrettyAppWindow> implements Listener {
+public class PrettyApp extends UpdateableJajaFXApp<Pretty, PrettyAppWindow> implements Listener, Backend, AuthenticationHandler {
 
 	private final static Logger LOG = LoggerFactory.getLogger(PrettyApp.class);
 	private final static ResourceBundle RESOURCES = ResourceBundle.getBundle(PrettyApp.class.getName());
@@ -59,6 +69,7 @@ public class PrettyApp extends UpdateableJajaFXApp<Pretty, PrettyAppWindow> impl
 	private final JavaFXUIToolkit uiToolkit;
 	private final AppContextImpl appContext;
 	private final Fonts fonts;
+	private PrettyRemoteServer remotingServer;
 
 	private static final ThreadLocal<Optional<TTYRequest>> openingRequest = new ThreadLocal<>();
 
@@ -78,6 +89,24 @@ public class PrettyApp extends UpdateableJajaFXApp<Pretty, PrettyAppWindow> impl
 
 	public static void main(String[] args) {
 		launch(args);
+	}
+
+	@Override
+	public CompletionStage<Boolean> authenticate(String requestingApplication) {
+		return CompletableFuture.supplyAsync(() -> 
+			uiToolkit.callOnToolkitThreadAndBlock(() -> promptForAuth(requestingApplication)));
+	}
+
+	@Override
+	public CompletionStage<List<Session>> sessions() {
+		return CompletableFuture.supplyAsync(() -> 
+			uiToolkit.callOnToolkitThreadAndBlock(() -> listSessions()));
+	}
+
+	@Override
+	public CompletionStage<List<String>> execute(String sessionId, List<String> command) {
+		return CompletableFuture.supplyAsync(() -> 
+			uiToolkit.callOnToolkitThreadAndBlock(() -> findSession(sessionId).execute(command)));
 	}
 	
 	@Override
@@ -117,6 +146,33 @@ public class PrettyApp extends UpdateableJajaFXApp<Pretty, PrettyAppWindow> impl
 	protected void onStarted() {
 		/* TODO weird */
 		Window.getWindows().get(0).sizeToScene();
+
+		remotingServer = new PrettyRemoteServer(this, this, appContext.getConfiguration().dir()
+				.resolve(PrettyRemoteProtocol.SOCKET_FILE_NAME));
+		configureRemoting(remotingServer);
+		try {
+			remotingServer.start();
+		} catch (Exception e) {
+			LOG.error("Failed to start Pretty remoting server", e);
+		}
+	}
+
+	protected void configureRemoting(PrettyRemoteServer server) {
+		/* Override to install authentication and session/command backends. */
+	}
+
+	public Optional<PrettyRemoteServer> getRemotingServer() {
+		return Optional.ofNullable(remotingServer);
+	}
+
+	@Override
+	public void stop() throws Exception {
+		try {
+			if (remotingServer != null)
+				remotingServer.close();
+		} finally {
+			super.stop();
+		}
 	}
 
 	@Override
@@ -482,6 +538,42 @@ public class PrettyApp extends UpdateableJajaFXApp<Pretty, PrettyAppWindow> impl
 		@Override
 		public void open(String... args) {
 			PrettyApp.this.startupPerformed(String.join(",", Arrays.asList(args).stream().map(s -> "\"" + s + "\"").toList()));
+		}
+	}
+	
+	private List<Session> listSessions() {
+		return getWindows().stream().filter(wnd -> wnd instanceof PrettyAppWindow).map(wnd -> (PrettyAppWindow) wnd)
+				.flatMap(wnd -> {
+					return wnd.ttyContext().allTTYS()
+							.map(tty -> new PrettyRemoteServer.Session(tty.ttyID(), Optional.ofNullable(tty.shortTitle().get()).orElse("Untitled")));
+				}).toList();
+	}
+	
+	private TTY findSession(String seessionId) {
+
+		return getWindows().stream().filter(wnd -> wnd instanceof PrettyAppWindow).map(wnd -> (PrettyAppWindow) wnd)
+				.flatMap(wnd -> {
+					return wnd.ttyContext().allTTYS();
+				}).filter(s -> s.ttyID().equals(seessionId)).findFirst().orElseThrow(() -> new IllegalArgumentException("No session with id " + seessionId));
+	}
+
+	private Boolean promptForAuth(String requestingApplication) {
+		var alert = new Alert(AlertType.CONFIRMATION);
+		alert.initOwner(getPrimaryStage());
+		alert.setTitle(RESOURCES.getString("approveTitle"));
+		alert.setHeaderText(MessageFormat.format(RESOURCES.getString("headerText"), requestingApplication));
+		alert.setContentText(MessageFormat.format(RESOURCES.getString("approveText"), requestingApplication));
+
+		var close = new ButtonType(RESOURCES.getString("approve"));
+		var cancel = new ButtonType(RESOURCES.getString("reject"), ButtonData.CANCEL_CLOSE);
+
+		alert.getButtonTypes().setAll(close, cancel);
+
+		var result = alert.showAndWait();
+		if (result.get() == close) {
+			return true;
+		} else {
+			return false;
 		}
 	}
 }

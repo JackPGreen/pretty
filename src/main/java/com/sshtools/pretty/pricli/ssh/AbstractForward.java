@@ -5,10 +5,12 @@ import java.util.Optional;
 import java.util.ResourceBundle;
 
 import com.sshtools.client.SshClient;
+import com.sshtools.common.forwarding.ForwardingHandle;
 import com.sshtools.common.forwarding.ForwardingRequest;
 import com.sshtools.common.forwarding.ForwardingRequest.ForwardingRequestBuilder;
 import com.sshtools.common.permissions.UnauthorizedException;
 import com.sshtools.common.ssh.SshException;
+import com.sshtools.pretty.pricli.ResultData;
 
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
@@ -86,14 +88,14 @@ public abstract class AbstractForward extends SftpCommand {
 		}
 		
 		
-		startForwarding(ssh, bldr);
+		var hndl = startForwarding(ssh, bldr);
 		
-		parent.cli().result(RESOURCES.getString("forwarding"));
+		ResultData.result(hndl.bindSpec(), RESOURCES.getString("forwarding"));
 		
 		return 0;
 	}
 
-	protected abstract void startForwarding(SshClient ssh, ForwardingRequestBuilder bldr)
+	protected abstract ForwardingHandle startForwarding(SshClient ssh, ForwardingRequestBuilder bldr)
 			throws UnauthorizedException, SshException;
 
 }

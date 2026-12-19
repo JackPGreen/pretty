@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
@@ -17,7 +19,7 @@ public class Cd extends SftpCommand {
 	public Integer call() throws Exception {
 		var expandedPath = expandRemoteSingle(path);
 		sftpClient().cd(expandedPath);
-		parent.cli().result(expandedPath.toString());
+		result(expandedPath);
 		return 0;
 	}
 }

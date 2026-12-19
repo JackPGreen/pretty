@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.text.MessageFormat;
 import java.util.ResourceBundle;
 
@@ -31,9 +33,9 @@ public class Rm extends SftpCommand {
 			sftp.rm(p, force, recursive);
 		}, true, files);
 		if(files.length == 1)
-			parent.cli().result(MessageFormat.format(RESOURCES.getString("removedFile"), files[0]));
+			result(1, MessageFormat.format(RESOURCES.getString("removedFile"), files[0]));
 		else
-			parent.cli().result(MessageFormat.format(RESOURCES.getString("removedFiles"), files.length));
+			result(files.length, MessageFormat.format(RESOURCES.getString("removedFiles"), files.length));
 		return 0;
 	}
 

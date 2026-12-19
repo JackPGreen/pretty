@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.io.IOException;
 import java.text.MessageFormat;
 import java.util.ArrayList;
@@ -34,7 +36,7 @@ public class StopForwards extends AbstractSelectForward {
 			}
 		}
 		if(exceptions.isEmpty()) {
-			parent.cli().result(MessageFormat.format(RESOURCES.getString("stoppedForwardsWithErrors"), fwds.size()));
+			result(MessageFormat.format(RESOURCES.getString("stoppedForwardsWithErrors"), fwds.size()));
 		}
 		else {
 			if(exceptions.size() == 1) {
@@ -50,10 +52,10 @@ public class StopForwards extends AbstractSelectForward {
 	@Override
 	protected void noMatch() {
 		if(type.isEmpty() && protocol.isEmpty() && identifiers.isEmpty()) {
-			parent.cli().result(RESOURCES.getString("noForwards"));
+			throw new IllegalStateException(RESOURCES.getString("noForwards"));
 		}
 		else {
-			parent.cli().result(RESOURCES.getString("noForwardsMatch"));	
+			throw new IllegalStateException(RESOURCES.getString("noForwardsMatch"));	
 		}
 		
 	}

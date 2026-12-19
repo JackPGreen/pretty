@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.text.MessageFormat;
 import java.util.ResourceBundle;
 
@@ -22,7 +24,7 @@ public class Mkdir extends SftpCommand {
 		var sftp = sftpClient();
 		var dir = expandRemoteSingle(directory);
 		sftp.mkdir(dir);
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("lmkdir"), dir));
+		result(dir, MessageFormat.format(RESOURCES.getString("lmkdir"), dir));
 		return 0;
 	}
 

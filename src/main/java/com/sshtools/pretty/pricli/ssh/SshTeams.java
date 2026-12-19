@@ -12,6 +12,7 @@ import com.sshtools.pretty.TTY;
 import com.sshtools.pretty.TTYContext;
 import com.sshtools.pretty.pricli.AbstractRootCommand;
 import com.sshtools.pretty.pricli.PricliShell;
+import com.sshtools.pretty.pricli.ResultData;
 import com.sshtools.pretty.pricli.Styling;
 
 import picocli.CommandLine.Command;
@@ -105,8 +106,7 @@ public class SshTeams extends AbstractRootCommand {
 			public Integer call() throws Exception {
 				var teamsOr = parent().parent().ttyContext().getContainer().sshTeams();
 				if(teamsOr.isEmpty()) {
-					parent().parent().cli().result(RESOURCES.getString("sshTeamsNotAvailable"));
-					return 1;
+					throw new IllegalStateException(RESOURCES.getString("sshTeamsNotAvailable"));
 				}
 				else {
 					var teams = teamsOr.get();
@@ -146,10 +146,10 @@ public class SshTeams extends AbstractRootCommand {
 							setDefault);
 					
 					if(res.isAuthorized()) {
-						parent().parent().cli().result(RESOURCES.getString("registered"));
+						ResultData.result(res.server(), RESOURCES.getString("registered"));
 					}
 					else {
-						parent().parent().cli().result(MessageFormat.format(RESOURCES.getString("registrationFailed"), res.status(), res.message()));
+						throw new IllegalStateException(MessageFormat.format(RESOURCES.getString("registrationFailed"), res.status(), res.message()));
 					}
 				}
 				return 0;
@@ -182,8 +182,7 @@ public class SshTeams extends AbstractRootCommand {
 			public Integer call() throws Exception {
 				var teamsOr = parent().parent().ttyContext().getContainer().sshTeams();
 				if(teamsOr.isEmpty()) {
-					parent().parent().cli().result(RESOURCES.getString("sshTeamsNotAvailable"));
-					return 1;
+					throw new IllegalStateException(RESOURCES.getString("sshTeamsNotAvailable"));
 				}
 				else {
 					var teams = teamsOr.get();
@@ -228,8 +227,7 @@ public class SshTeams extends AbstractRootCommand {
 			public Integer call() throws Exception {
 				var teamsOr = parent().parent().ttyContext().getContainer().sshTeams();
 				if(teamsOr.isEmpty()) {
-					parent().parent().cli().result(RESOURCES.getString("sshTeamsNotAvailable"));
-					return 1;
+					throw new IllegalStateException(RESOURCES.getString("sshTeamsNotAvailable"));
 				}
 				else {
 					var teams = teamsOr.get();

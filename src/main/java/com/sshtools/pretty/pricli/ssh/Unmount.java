@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.text.MessageFormat;
 import java.util.ResourceBundle;
 
@@ -28,8 +30,7 @@ public class Unmount extends SftpCommand {
 		}
 
 		var mount = ActiveMount.mounts.remove(name).unmount();
-		parent.cli()
-				.result(Styling.styled(MessageFormat.format(RESOURCES.getString("unmounted"), name, mount.mountPoint()))
+		result(name, Styling.styled(MessageFormat.format(RESOURCES.getString("unmounted"), name, mount.mountPoint()))
 						.toAttributedString());
 		return 0;
 

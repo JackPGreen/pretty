@@ -1,5 +1,6 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.resultMessage;
 import static com.sshtools.pretty.pricli.Styling.styled;
 import static java.text.MessageFormat.format;
 
@@ -99,7 +100,7 @@ public class Update implements Callable<Integer> {
 			var app = cli.tty().ttyContext().getContainer();
 			var updateService = app.getUpdateService();
 			phase.ifPresentOrElse(p -> updateService.getContext().setPhase(p),
-					() -> cli.result(styled(format(RESOURCES.getString("phase"), updateService.getContext().getPhase())).toAttributedString()));
+					() -> resultMessage(styled(format(RESOURCES.getString("phase"), updateService.getContext().getPhase())).toAttributedString()));
 			return 0;
 		}
 	}

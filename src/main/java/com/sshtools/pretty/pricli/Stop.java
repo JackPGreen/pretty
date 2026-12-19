@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.resultMessage;
+
 import java.util.ResourceBundle;
 import java.util.concurrent.Callable;
 
@@ -25,7 +27,7 @@ public class Stop implements Callable<Integer> {
 			throw new IllegalStateException(RESOURCES.getString("notRecording"));
 		}
 		buffer.stopRecording();
-		parent.cli().result(RESOURCES.getString("stopped"));
+		resultMessage(RESOURCES.getString("stopped"));
 		return 0;
 	}
 }

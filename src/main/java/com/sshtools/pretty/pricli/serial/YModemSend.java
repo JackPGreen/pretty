@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.serial;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Path;
@@ -66,7 +68,7 @@ public class YModemSend extends AbstractModemSendOrReceive {
 			}
 		});
 		
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("sent"), paths.size()));
+		result(paths.size(), MessageFormat.format(RESOURCES.getString("sent"), paths.size()));
 		return 0;
 	}
 }

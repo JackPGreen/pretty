@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.text.MessageFormat;
 import java.util.ResourceBundle;
 
@@ -21,7 +23,7 @@ public class Rmdir extends SftpCommand {
 	public Integer call() throws Exception {
 		var expandedPath = expandRemoteSingle(file);
 		sftpClient().rmdir(expandedPath);
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("removedDirectory"), expandedPath));
+		result(expandedPath, MessageFormat.format(RESOURCES.getString("removedDirectory"), expandedPath));
 		return 0;
 	}
 

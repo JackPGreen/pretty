@@ -91,6 +91,8 @@ import uk.co.bithatch.nativeimage.annotations.Resource;
 @Resource
 @Reflectable(all = true)
 public class TTY extends StackPane implements Closeable {
+	
+	private final static AtomicInteger ID = new AtomicInteger(1);
 
 	public final static class Builder {
 		private TTYContext ttyContext;
@@ -179,6 +181,7 @@ public class TTY extends StackPane implements Closeable {
 	private final Optional<Consumer<TTY>> onClose;
 	private final Status status = new Status();
 	private final String ttyName;
+	private final String ttyId;
 
 	private PricliPopup pricli;
 	private TerminalTheme theme;
@@ -196,6 +199,7 @@ public class TTY extends StackPane implements Closeable {
 		this.ttyName = bldr.ttyName;
 		this.ttyContext = bldr.ttyContext;
 		this.onClose = bldr.onClose;
+		this.ttyId = "tty-" + ID.getAndIncrement();
 		this.cwd = Paths.get(System.getProperty("user.dir"));
 		theme = ttyContext.getContainer().getSelectedTheme();
 
@@ -435,6 +439,10 @@ public class TTY extends StackPane implements Closeable {
 	public String ttyName() {
 		return ttyName;
 	}
+	
+	public String ttyID() {
+		return ttyId;
+	}
 
 	public void attached(TerminalProtocol consoleProtocol) {
 		runLater(this::updateState);
@@ -444,6 +452,18 @@ public class TTY extends StackPane implements Closeable {
 	public Optional<String> canClose() {
 		var proto = protocol();
 		return proto == null ? Optional.empty() : proto.canClose();
+	}
+
+	public List<String> execute(List<String> command) {
+		try {
+			return cli().execute(command);
+		} catch(IOException ioe) {
+			throw new UncheckedIOException(ioe);
+		} catch(RuntimeException re) {
+			throw re;
+		} catch(Exception e) {
+			throw new IllegalStateException(e);
+		} 
 	}
 
 	public PricliPopup cli() {

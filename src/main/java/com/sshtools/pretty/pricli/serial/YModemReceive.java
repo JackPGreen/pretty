@@ -8,6 +8,7 @@ import java.text.MessageFormat;
 import java.util.Optional;
 import java.util.ResourceBundle;
 
+import com.sshtools.pretty.pricli.ResultData;
 import com.sshtools.pretty.serial.XYZModemProtocol;
 import com.sshtools.terminal.xyzmodem.YModem;
 
@@ -90,7 +91,7 @@ public class YModemReceive extends AbstractModemSendOrReceive {
 			}
 		});
 		
-		parent.cli().result(MessageFormat.format(RESOURCES.getString("received"), path.getFileName().toString()));
+		ResultData.result(path, MessageFormat.format(RESOURCES.getString("received"), path.getFileName().toString()));
 		return 0;
 	}
 }

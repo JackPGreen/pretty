@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.sshtools.pretty.pricli.ConnectionCommands;
+import com.sshtools.pretty.pricli.ResultData;
 import com.sshtools.pretty.pricli.Styling;
 import com.sshtools.pretty.telnet.TelnetClient;
 import com.sshtools.pretty.telnet.TelnetProtocol;
@@ -236,7 +237,7 @@ public class Telnet implements Callable<Integer> {
 				} finally {
 					parent.active = Optional.empty();
 				}
-				parent.parent.cli().result(
+				ResultData.result(
 						Styling.styled(MessageFormat.format(RESOURCES.getString("disconnected"), proto.displayName()))
 								.toAttributedString());
 			} else {

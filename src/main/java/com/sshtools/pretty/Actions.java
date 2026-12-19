@@ -23,7 +23,7 @@ import javafx.scene.input.KeyCombination;
 public class Actions extends AbstractINISetSystem {
 	
 	public enum On {
-		CONTEXT, TAB, NEW_BUTTON, NONE, CLI_CONTEXT, TTY, CLI
+		CONTEXT, TAB, NEW_BUTTON, NONE, CLI_CONTEXT, TTY, CLI, REMOTE
 	}
 
 	private final static Logger LOG = LoggerFactory.getLogger(Actions.class);

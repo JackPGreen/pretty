@@ -1,6 +1,7 @@
 package com.sshtools.pretty.pricli.ssh;
 
 import com.sshtools.client.SshClient;
+import com.sshtools.common.forwarding.ForwardingHandle;
 import com.sshtools.common.forwarding.ForwardingRequest.ForwardingRequestBuilder;
 import com.sshtools.common.permissions.UnauthorizedException;
 import com.sshtools.common.ssh.SshException;
@@ -15,9 +16,9 @@ public class RemoteForward extends AbstractForward {
 	}
 	
 	@Override
-	protected void startForwarding(SshClient ssh, ForwardingRequestBuilder bldr)
+	protected ForwardingHandle startForwarding(SshClient ssh, ForwardingRequestBuilder bldr)
 			throws UnauthorizedException, SshException {
-		ssh.bindLocal(bldr.build());
+		return ssh.bindLocal(bldr.build());
 		
 	}
 

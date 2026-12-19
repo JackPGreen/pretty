@@ -1,5 +1,7 @@
 package com.sshtools.pretty.pricli;
 
+import static com.sshtools.pretty.pricli.ResultData.result;
+
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -70,7 +72,7 @@ public class Fonts implements Callable<Integer> {
 				Platform.runLater(() -> {
 					mgr.addFont(fnt);
 				});
-				parent.cli().result(Styling.styled(MessageFormat.format(RESOURCES.getString("added"), fnt.getName())).toAttributedString());
+				result(Styling.styled(MessageFormat.format(RESOURCES.getString("added"), fnt.getName())).toAttributedString());
 			}, () -> {
 				throw new IllegalArgumentException(RESOURCES.getString("nameOrNumberRequired"));
 			});
@@ -90,7 +92,7 @@ public class Fonts implements Callable<Integer> {
 					parent.ttyContext().getContainer().getConfiguration().terminal().putAll(Constants.FONTS_KEY,
 							mgr.getFonts(true).stream().map(f -> f.spec().getName()).toList().toArray(new String[0]));
 
-					parent.cli().result(RESOURCES.getString("saved"));
+					result(RESOURCES.getString("saved"));
 				} else {
 					throw new IllegalArgumentException(RESOURCES.getString("destinationRequired"));
 				}

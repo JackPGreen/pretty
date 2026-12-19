@@ -3,6 +3,7 @@ package com.sshtools.pretty;
 import java.io.Closeable;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.jline.reader.History;
 
@@ -17,16 +18,18 @@ public interface TTYContext extends Closeable {
 	HistoryConfig history(String name);
 	
 	Node content();
+	
+	Stream<TTY> allTTYS();
 
 	AppContext getContainer();
 	
 	PrettyAppWindow appWindow();
 
-	default void newTab() {
-		newTab(new TTYRequest.Builder().build());
+	default TTY newTab() {
+		return newTab(new TTYRequest.Builder().build());
 	}
 
-	void newTab(TTYRequest request);
+	TTY newTab(TTYRequest request);
 
 	void detachTab(TTY tty);
 
@@ -40,10 +43,10 @@ public interface TTYContext extends Closeable {
 
 	Optional<TTY> activeTty();
 
-	void renameTab(TTY tty);
+	TTY renameTab(TTY tty);
 	
 	void close();
 
-	void splitTab(TTY other, TTYRequest request, Orientation orientation);
+	TTY splitTab(TTY other, TTYRequest request, Orientation orientation);
 
 }

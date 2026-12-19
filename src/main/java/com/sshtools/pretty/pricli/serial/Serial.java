@@ -1,5 +1,6 @@
 package com.sshtools.pretty.pricli.serial;
 
+import static com.sshtools.pretty.pricli.ResultData.resultMessage;
 import static javafx.application.Platform.runLater;
 
 import java.io.IOException;
@@ -213,7 +214,7 @@ public class Serial implements Callable<Integer> {
 			}
 			try {
 				configurePort(portToConfigure);
-				parent.parent.cli().result(Styling.styled(MessageFormat.format(RESOURCES.getString("configured"), portToConfigure.id())).toAttributedString());
+				resultMessage(Styling.styled(MessageFormat.format(RESOURCES.getString("configured"), portToConfigure.id())).toAttributedString());
 				return 0;
 			}
 			catch(Exception e) {
@@ -334,7 +335,7 @@ public class Serial implements Callable<Integer> {
 					configurePort(activePort);
 					var proto = new SerialProtocol(new ActiveSerialPort(portId, serialPort));
 					parent.active = Optional.of(proto);
-					parent.parent.cli().result(Styling.styled(MessageFormat.format(RESOURCES.getString("connected"), portId, proto.port().port().baudRate())).toAttributedString());
+					resultMessage(Styling.styled(MessageFormat.format(RESOURCES.getString("connected"), portId, proto.port().port().baudRate())).toAttributedString());
 	
 					if(!noPop) {
 						runLater(parent.parent.cli()::close);
@@ -387,7 +388,7 @@ public class Serial implements Callable<Integer> {
 				finally {
 					parent.active = Optional.empty();
 				}
-				parent.parent.cli().result(Styling.styled(MessageFormat.format(RESOURCES.getString("disconnected"), port.displayName())).toAttributedString());
+				resultMessage(Styling.styled(MessageFormat.format(RESOURCES.getString("disconnected"), port.displayName())).toAttributedString());
 			}
 			else {
 				throw new IllegalStateException(RESOURCES.getString("notConnected"));
