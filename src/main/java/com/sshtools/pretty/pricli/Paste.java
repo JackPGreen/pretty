@@ -3,6 +3,7 @@ package com.sshtools.pretty.pricli;
 import static com.sshtools.pretty.pricli.ResultData.result;
 
 import java.text.MessageFormat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -35,7 +36,7 @@ public class Paste implements Callable<Integer> {
 	private boolean base64;
 	
 	@Parameters(index = "0", arity = "0..", description = "The text to paste. When not specified, the clipboard contents will be used.")
-	private List<String> text;
+	private List<String> text = new ArrayList<>();
 
 	@Override
 	public Integer call() throws Exception {
