@@ -457,10 +457,14 @@ public class TTY extends StackPane implements Closeable {
 	public int clipboardToHost(Emulator<?, ?, ?> viewport, Clipboard clipboard) {
 		return ttyContext.getContainer().getUiToolkit().callOnToolkitThreadAndBlock(() -> {
 			var text = String.valueOf(clipboard.getContent(DataFormat.PLAIN_TEXT));
-			viewport.enqueue(() -> viewport.output(text));
+			textToHost(viewport, text);
 			showOverlayTextInfo(overlayInfo, RESOURCES.getString("pasted"));
 			return text.length();
 		});
+	}
+
+	public void textToHost(Emulator<?, ?, ?> viewport, String text) {
+		viewport.enqueue(() -> viewport.output(text));
 	}
 
 	@Override
