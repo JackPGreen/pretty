@@ -3,6 +3,7 @@ package com.sshtools.pretty;
 import java.io.PrintWriter;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 
 import picocli.CommandLine;
@@ -16,7 +17,7 @@ import picocli.CommandLine.Model.CommandSpec;
 @Command(name = "pretty-remote", mixinStandardHelpOptions = true,
 		description = "Connect to and control a running Pretty terminal emulator.",
 		versionProvider = Pretty.Version.class,
-		subcommands = { PrettyRemote.Sessions.class, PrettyRemote.Exec.class })
+		subcommands = { PrettyRemote.Sessions.class, PrettyRemote.Exec.class, PrettyRemote.Help.class })
 public final class PrettyRemote implements Callable<Integer> {
 
 	@Spec
@@ -75,6 +76,44 @@ public final class PrettyRemote implements Callable<Integer> {
 					if (!session.isEmpty())
 						output(this).println(session.getFirst() + "\t"
 								+ (session.size() > 1 ? session.get(1) : ""));
+				}
+			}
+			return 0;
+		}
+
+		@Override
+		public CommandSpec spec() {
+			return commandSpec;
+		}
+
+		@Override
+		public PrettyRemote parent() {
+			return parent;
+		}
+	}
+
+	@Command(name = "help", mixinStandardHelpOptions = true,
+			description = "Gets a list of available commands or a description of a given command.")
+	public static final class Help implements Callable<Integer>, ParentState {
+
+		@ParentCommand
+		private PrettyRemote parent;
+
+		@Spec
+		private CommandSpec commandSpec;
+
+		@Parameters(index = "0", arity = "1", paramLabel = "SESSION", description = "Target terminal session id.")
+		private String sessionId;
+
+		@Parameters(index = "1", arity = "0..1", paramLabel = "COMMAND", description = "Subshell command.")
+		private Optional<String> command;
+
+		@Override
+		public Integer call() throws Exception {
+			try (var client = parent.connect()) {
+				for (var row : client.help(sessionId, command)) {
+					if (!row.isEmpty())
+						output(this).println(row.getFirst());
 				}
 			}
 			return 0;

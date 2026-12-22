@@ -48,6 +48,7 @@ public interface Constants {
 	String REFLOW_KEY = "reflow";
 	String GRAPHICS_MODE_KEY = "graphics-mode";
 	String TABS_KEY = "tabs";
+	String USE_FONT_STYLES = "use-font-styles";
 
 	// UI
 	String DARK_MODE_KEY = "dark-mode";

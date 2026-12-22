@@ -19,8 +19,8 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
@@ -47,6 +47,8 @@ public final class PrettyRemoteServer implements Closeable {
 		CompletionStage<List<Session>> sessions();
 
 		CompletionStage<List<String>> execute(String sessionId, List<String> command);
+
+		CompletionStage<List<String>> help(String sessionId, Optional<String> command);
 	}
 
 	private final Path socketPath;
@@ -58,10 +60,6 @@ public final class PrettyRemoteServer implements Closeable {
 	private final Backend backend;
 	private volatile ServerSocketChannel server;
 	private volatile boolean ownsSocket;
-
-	public PrettyRemoteServer(Path socketPath) {
-		this(name -> CompletableFuture.completedFuture(true), stubBackend(), socketPath);
-	}
 
 	public PrettyRemoteServer(AuthenticationHandler authenticationHandler, Backend backend, Path socketPath) {
 		this.socketPath = Objects.requireNonNull(socketPath).toAbsolutePath().normalize();
@@ -178,6 +176,7 @@ public final class PrettyRemoteServer implements Closeable {
 		switch (request.getFirst().toUpperCase()) {
 		case "SESSIONS" -> sessions(writer, request);
 		case "EXEC" -> execute(writer, request);
+		case "HELP" -> help(writer, request);
 		default -> writeError(writer, "Unknown operation: " + request.getFirst());
 		}
 	}
@@ -205,6 +204,17 @@ public final class PrettyRemoteServer implements Closeable {
 			writeRow(writer, "OK", List.of());
 	}
 
+	private void help(BufferedWriter writer, List<String> request) throws IOException {
+		if (request.size() < 3 || request.size() > 4)
+			throw new IllegalArgumentException("HELP requires an authentication token, session id and optional command");
+		var output = backend.help(request.get(2), request.size() > 3 ? Optional.of(request.get(3)) : Optional.empty()).toCompletableFuture()
+				.join();
+		for (var i = 0; i < output.size(); i++)
+			writeRow(writer, i == output.size() - 1 ? "OK" : "MORE", List.of(output.get(i)));
+		if (output.isEmpty())
+			writeRow(writer, "OK", List.of());
+	}
+
 	private String generateToken() {
 		var bytes = new byte[32];
 		random.nextBytes(bytes);
@@ -222,20 +232,6 @@ public final class PrettyRemoteServer implements Closeable {
 		}
 		if (active)
 			throw new IOException("Pretty remoting socket is already in use: " + socketPath);
-	}
-
-	private static Backend stubBackend() {
-		return new Backend() {
-			@Override
-			public CompletionStage<List<Session>> sessions() {
-				return CompletableFuture.completedFuture(List.of());
-			}
-
-			@Override
-			public CompletionStage<List<String>> execute(String sessionId, List<String> command) {
-				return CompletableFuture.completedFuture(List.of());
-			}
-		};
 	}
 
 	private static void writeError(BufferedWriter writer, String message) throws IOException {

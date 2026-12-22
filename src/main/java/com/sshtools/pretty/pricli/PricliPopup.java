@@ -1,15 +1,18 @@
 package com.sshtools.pretty.pricli;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Optional;
 
 import org.jline.reader.LineReader;
 import org.jline.reader.LineReaderBuilder;
 import org.jline.reader.impl.history.DefaultHistory;
 import org.jline.terminal.Size;
 import org.jline.terminal.Terminal;
+import org.jline.utils.AttributedString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -168,6 +171,36 @@ public final class PricliPopup {
 		shell.attach(reader);
 	}
 
+	public List<String> help(Optional<String> command) {
+		var systemRegistry = shell.systemRegistry();
+		if(command.isPresent()) {
+			var l = new ArrayList<String>();
+			l.add("DESC," + String.join(",", systemRegistry.commandInfo(command.get()).stream().map(this::escapeStr).toList()));
+			var desc = systemRegistry.commandDescription(List.of(command.get()));
+			if(desc != null) {
+				var index = 0;
+				for(var arg : desc.getArgsDesc()) {
+					var required = arg instanceof PricliArgDesc pdesc ? pdesc.required() : false;
+					var type = arg instanceof PricliArgDesc pdesc ? pdesc.type().getSimpleName().toUpperCase() : "String";
+					l.add("ARG," + 
+							escapeStr(arg.getName() == null || arg.getName().isBlank() ? String.valueOf(index) : arg.getName()) + 
+							"," +
+							required + "," +
+							type+ "," +
+							String.join(",", arg.getDescription().stream().map(AttributedString::toString).map(this::escapeStr).toList()));
+					index++;
+				}
+				for(var opt : desc.getOptsDesc().entrySet()) {
+					l.add("OPT," + escapeStr(opt.getKey()) + "," + String.join(",", opt.getValue().stream().map(AttributedString::toString).map(this::escapeStr).toList()));
+				}
+			}
+			return l;
+		}
+		else {
+			return List.of("DESC," + String.join(",", systemRegistry.commandInfo(command.get()).stream().map(this::escapeStr).toList()));
+		}
+	}
+
 	public List<String> execute(List<String> command) throws Exception {
 		Object res = shell.execute(On.REMOTE, formatCommand(command));
 		if(res instanceof Collection<?> list) {
@@ -183,13 +216,42 @@ public final class PricliPopup {
 	
 	private String formatCommand(List<String> command) {
 		return String.join(" ", command.stream().map(s -> {
-			if(s.contains(" ")) {
-				return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
-			}
-			else {
-				return s;
-			}
+			return escapeStr(s);
 		}).toList());
+	}
+
+	private String escapeStr(String s) {
+		if(s.contains(" ")) {
+			return "\"" + escape(s) + "\"";
+		}
+		else {
+			return escape(s) ;
+		}
+	}
+
+	private static String escape(String value) {
+		var result = new StringBuilder();
+		for (var i = 0; i < value.length(); i++) {
+			var ch = value.charAt(i);
+			switch (ch) {
+			case '\\' -> result.append("\\\\");
+			case ',' -> result.append("\\,");
+			case '\n' -> result.append("\\n");
+			case '\r' -> result.append("\\r");
+			case '\t' -> result.append("\\t");
+			case '\b' -> result.append("\\b");
+			case '\f' -> result.append("\\f");
+			case '\0' -> result.append("\\0");
+			default -> {
+				if (Character.isISOControl(ch)) {
+					result.append(String.format("\\u%04x", (int) ch));
+				} else {
+					result.append(ch);
+				}
+			}
+			}
+		}
+		return result.toString();
 	}
 
 	public JavaFXTerminalPanel terminal() {

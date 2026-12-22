@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -31,6 +32,7 @@ import org.slf4j.LoggerFactory;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Help;
+import picocli.CommandLine.Model.ArgSpec;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Model.OptionSpec;
 
@@ -194,7 +196,29 @@ public final class PricliCommandRegistry implements CommandRegistry, ConsoleEngi
 			}
 			options.put(key, val);
 		}
-		return new CmdDesc(main, ArgDesc.doArgNames(Arrays.asList("")), options);
+		spec.positionalParameters().stream().filter(p -> !p.hidden()).forEach(p -> {
+			String key = p.paramLabel();
+			List<AttributedString> val = new ArrayList<>();
+			for (String d : p.description()) {
+				val.add(new AttributedString(d));
+			}
+			options.put(key, val);
+		});
+		List<? extends ArgDesc> argDescs = spec.args().stream().map(a -> {
+			Class<?> type = a.type();
+			boolean required = a.required();
+			if(type.equals(Optional.class)) {
+				type = String.class;
+				required = false;
+			}
+			return new PricliArgDesc(
+				a.paramLabel(),
+				Arrays.stream(a.description()).map(AttributedString::new).toList(),
+				type,
+				required
+			);
+		}).toList(); 
+		return new CmdDesc(main, (List<ArgDesc>)argDescs, options);
 	}
 
 	@Override

@@ -340,6 +340,9 @@ public class TTY extends StackPane implements Closeable {
 
 			/* Bind to configuration */
 			handles.addAll(Arrays.asList(
+				cfg.bindBoolean(statusTerminal::setUseFontStyles, statusTerminal::isUseFontStyles, Constants.USE_FONT_STYLES,
+						Constants.TERMINAL_SECTION)
+					
 			/* TODO some need binding */
 //					cfg.bindEnum(ResizeStrategy.class, this::setResizeStrategy, terminalPanel::getResizeStrategy, "resize-strategy", Options.TERMINAL_SECTION),
 //					cfg.bindInteger(buf::setMaximumSize, buf::getMaximumSize, "buffer-size", Options.TERMINAL_SECTION),
@@ -394,6 +397,8 @@ public class TTY extends StackPane implements Closeable {
 				cfg.bindBoolean((s) -> emulator.enqueue(() -> checkStatusDisplay()), this::isStatusDisplay,
 						Constants.ENABLED_KEY, Constants.STATUS_SECTION),
 				cfg.bindBoolean(emulator::setEnableBlinking, emulator::isEnableBlinking, Constants.BLINKING_KEY,
+						Constants.TERMINAL_SECTION),
+				cfg.bindBoolean(terminalPanel::setUseFontStyles, terminalPanel::isUseFontStyles, Constants.USE_FONT_STYLES,
 						Constants.TERMINAL_SECTION),
 				cfg.bindBoolean(terminalPanel::setSetClipboardOnSelect, terminalPanel::isSetClipboardOnSelect,
 						Constants.COPY_ON_SELECT, Constants.TERMINAL_SECTION),
@@ -452,6 +457,11 @@ public class TTY extends StackPane implements Closeable {
 	public Optional<String> canClose() {
 		var proto = protocol();
 		return proto == null ? Optional.empty() : proto.canClose();
+	}
+
+
+	public List<String> help(Optional<String> command) {
+		return cli().help(command);
 	}
 
 	public List<String> execute(List<String> command) {

@@ -98,6 +98,12 @@ public class PrettyApp extends UpdateableJajaFXApp<Pretty, PrettyAppWindow> impl
 	}
 
 	@Override
+	public CompletionStage<List<String>> help(String sessionId, Optional<String> command) {
+		return CompletableFuture.supplyAsync(() -> 
+		uiToolkit.callOnToolkitThreadAndBlock(() -> findSession(sessionId).help(command)));
+	}
+
+	@Override
 	public CompletionStage<List<Session>> sessions() {
 		return CompletableFuture.supplyAsync(() -> 
 			uiToolkit.callOnToolkitThreadAndBlock(() -> listSessions()));

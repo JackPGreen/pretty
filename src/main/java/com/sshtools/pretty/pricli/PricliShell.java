@@ -131,7 +131,7 @@ public abstract class PricliShell implements Closeable {
 						systemRegistry.execute(line);
 					
 					ResultData<Object> resultData = ResultData.get();
-					AttributedString result = resultData.attributedMessage();
+					AttributedString result = resultData == null ? null : resultData.attributedMessage();
 					
 					if(result != null) {
 						try {

@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public final class PrettyRemoteClient implements Closeable {
 
@@ -39,6 +40,15 @@ public final class PrettyRemoteClient implements Closeable {
 			throw new IOException("Malformed AUTH response");
 		token = response.getFirst().getFirst();
 		return token;
+	}
+
+	public List<List<String>> help(String sessionId, Optional<String> command) throws IOException {
+		if(command.isPresent()) {
+			return authenticatedRequest(List.of("HELP", sessionId, command.get()));
+		}
+		else {
+			return authenticatedRequest(List.of("HELP", sessionId));
+		}
 	}
 
 	public List<List<String>> sessions() throws IOException {

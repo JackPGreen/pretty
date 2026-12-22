@@ -184,7 +184,12 @@
                                        <children>
                                           <CheckBox fx:id="statusLine" mnemonicParsing="false" text="%statusLine">
                                              <tooltip>
-                                                <Tooltip text="%statusLine.tooltip" />
+                                                <Tooltip text="%statusLine.toolTip" />
+                                             </tooltip>
+                                          </CheckBox>
+                                          <CheckBox fx:id="useFontStyles" mnemonicParsing="false" text="%useFontStyles">
+                                             <tooltip>
+                                                <Tooltip text="%useFontStyles.toolTip" />
                                              </tooltip>
                                           </CheckBox>
                                        </children>

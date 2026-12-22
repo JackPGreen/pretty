@@ -93,6 +93,8 @@ public class Options extends StackPane implements Closeable {
 	@FXML
 	private CheckBox legacyPty;
 	@FXML
+	private CheckBox useFontStyles;
+	@FXML
 	private CheckBox matchThemeToDarkMode;
 	@FXML
 	private ComboBox<DarkMode> darkMode;
@@ -370,6 +372,9 @@ public class Options extends StackPane implements Closeable {
 		handles.add(cfg.bindString(sz -> screenSize.setValue(sz), () -> screenSize.getValue(), Constants.SCREEN_SIZE_KEY, Constants.TERMINAL_SECTION));
 		screenSize.valueProperty().addListener((c,o,n) -> cfg.terminal().put(Constants.SCREEN_SIZE_KEY, n));
 		screenSize.getSelectionModel().select("80x24");
+		
+		/* Font Styles */
+		handles.add(cfg.bind(useFontStyles.selectedProperty(), Constants.USE_FONT_STYLES, Constants.TERMINAL_SECTION));
 		
 		/* Status Line */
 		handles.add(cfg.bind(statusLine.selectedProperty(), Constants.ENABLED_KEY, Constants.STATUS_SECTION));
