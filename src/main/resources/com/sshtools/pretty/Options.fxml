@@ -187,6 +187,10 @@
                                                 <Tooltip text="%statusLine.toolTip" />
                                              </tooltip>
                                           </CheckBox>
+                                       </children>
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" layoutX="10.0" layoutY="10.0" styleClass="spaced">
+                                       <children>
                                           <CheckBox fx:id="useFontStyles" mnemonicParsing="false" text="%useFontStyles">
                                              <tooltip>
                                                 <Tooltip text="%useFontStyles.toolTip" />

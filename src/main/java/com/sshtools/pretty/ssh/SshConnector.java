@@ -332,11 +332,17 @@ public class SshConnector {
 		
 
 		sshTeams.ifPresent(teams -> {
-				auths.add(new SshAuthStep(new SshTeamsCertificateAuthenticator(teams, null, false, null, null), null,
-						(res) -> {
-							if (verbose)
-								onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedBySshTeams"), null));
-						}));
+			try {
+				if(teams.registeredServer().isPresent()) {
+					auths.add(new SshAuthStep(new SshTeamsCertificateAuthenticator(teams, null, false, null, null), null,
+							(res) -> {
+								if (verbose)
+									onMessage.ifPresent(c -> c.accept(RESOURCES.getString("authenticatedBySshTeams"), null));
+							}));
+				}
+			} catch (Exception e) {
+				LOG.warn("Failed to initialize SSH Teams certificate authenticator", e);
+			}
 		});
 
 		if (Objects.nonNull(identityFile)) {
