@@ -37,6 +37,7 @@ pipeline {
                                 sh 'rm -fr target/media'
 					 		  	sh 'mvn -U -Dbuild.mediaTypes=unixInstaller,unixArchive,linuxRPM,linuxDeb ' +
 					 		  	   '-Dbuild.projectProperties=$BUILD_PROPERTIES ' +
+					 		  	   '-Dbuild.number="${BUILD_NUMBER}" ' +
 					 		  	   '-DbuildInstaller=true -P translate clean package'
 					 		  	
 					 		  	/* Stash installers */
@@ -78,6 +79,7 @@ pipeline {
         					 		  	bat 'mvn -U -Dinstall4j.verbose=true -Dbuild.mediaTypes=windows,windowsArchive ' +
         					 		  	    '"-Dbuild.projectProperties=%BUILD_PROPERTIES%" ' +
         					 		  	    '-Dathene.repo=jadaptive ' +
+                                            '-Dbuild.number="%BUILD_NUMBER%" ' +
                                             '-Dathene.windows.sign.passphrase="%SIGNING_PIN%" ' +
         				 		  	        '-DbuildInstaller=true -P translate clean package'
         					 		  	
@@ -119,6 +121,7 @@ pipeline {
 					 			// -Dinstall4j.disableNotarization=true 
 					 		  	sh 'mvn -U -Dbuild.mediaTypes=macosFolder,macosFolderArchive ' +
 					 		  	   '-Dbuild.projectProperties=$BUILD_PROPERTIES ' +
+                                   '-Dbuild.number="${BUILD_NUMBER}" ' +
 					 		  	   '-DbuildInstaller=true -P translate clean package'
 					 		  	
 					 		  	/* Stash installers */
