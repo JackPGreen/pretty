@@ -91,6 +91,8 @@ public class Options extends StackPane implements Closeable {
 	@FXML
 	private CheckBox console;
 	@FXML
+	private CheckBox reflow;
+	@FXML
 	private CheckBox legacyPty;
 	@FXML
 	private CheckBox useFontStyles;
@@ -373,8 +375,9 @@ public class Options extends StackPane implements Closeable {
 		screenSize.valueProperty().addListener((c,o,n) -> cfg.terminal().put(Constants.SCREEN_SIZE_KEY, n));
 		screenSize.getSelectionModel().select("80x24");
 		
-		/* Font Styles */
+		/* Font Styles and reflow */
 		handles.add(cfg.bind(useFontStyles.selectedProperty(), Constants.USE_FONT_STYLES, Constants.TERMINAL_SECTION));
+		handles.add(cfg.bind(reflow.selectedProperty(), Constants.REFLOW_KEY, Constants.TERMINAL_SECTION));
 		
 		/* Status Line */
 		handles.add(cfg.bind(statusLine.selectedProperty(), Constants.ENABLED_KEY, Constants.STATUS_SECTION));
