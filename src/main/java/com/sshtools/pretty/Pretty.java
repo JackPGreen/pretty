@@ -146,7 +146,7 @@ public class Pretty extends UpdateableJajaApp<PrettyApp, PrettyAppWindow> {
 	}
 	
 	public static String[] getVersion() {
-		return new String[] { ArtifactVersion.getVersion("com.sshtools", "pretty") };		
+		return new String[] { BuildVersion.current() };		
 	}
 	
 	@Override
