@@ -78,14 +78,13 @@ There are a number ...
  * Limited Scrollback buffer implementation is a bit slow.
  * Sixel images are not erased when characters drawn over them.
  * Wide mode switching unreliable.
- * Reflowing is incomplete
     
 ## Goals
 
-Pretty is just coming out of alpha stage. Before final release, the following will be available.
+Pretty is just starting the beta stage. Before final release, the following will be available.
 
  * Shell Integration (as Kitty and iTerm)
- * More theming options
+ * More theme options
  * Tektronic graphics.
  * Further VT420, VT540. 
  
