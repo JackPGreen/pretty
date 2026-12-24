@@ -18,6 +18,8 @@ import org.jline.reader.Parser;
 import org.jline.reader.UserInterruptException;
 import org.jline.reader.impl.DefaultParser;
 import org.jline.terminal.Terminal;
+import org.jline.terminal.impl.KittyGraphics;
+import org.jline.terminal.impl.TerminalGraphics.ImageOptions;
 import org.jline.utils.AttributedString;
 import org.jline.utils.AttributedStringBuilder;
 import org.jline.utils.AttributedStyle;
@@ -27,12 +29,14 @@ import org.jline.widget.AutosuggestionWidgets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.sshtools.jaul.ArtifactVersion;
 import com.sshtools.pretty.Actions.On;
-import com.sshtools.pretty.pricli.ssh.SshTeams;
+import com.sshtools.pretty.BuildVersion;
 import com.sshtools.pretty.ConsoleProtocol;
 import com.sshtools.pretty.Constants;
 import com.sshtools.pretty.TTY;
 import com.sshtools.pretty.TTYContext;
+import com.sshtools.pretty.pricli.ssh.SshTeams;
 import com.sshtools.terminal.vt.javafx.JavaFXTerminalPanel;
 
 import picocli.CommandLine;
@@ -57,6 +61,8 @@ public abstract class PricliShell implements Closeable {
 	private JavaFXTerminalPanel terminal;
 	private TTY tty;
 	private LineReader reader;
+	
+	private static boolean shownAbout = false;
 
 	private boolean interactive;
 	
@@ -89,6 +95,17 @@ public abstract class PricliShell implements Closeable {
 		this.reader = reader;
 		
 		new AutosuggestionWidgets(reader).enable();
+		
+		if(!shownAbout) {
+			shownAbout = true;
+	        try(var in = getClass().getResourceAsStream("pretty.png")) {
+				new KittyGraphics().displayImage(jline, in, new ImageOptions().inline(false));
+			} catch (Exception e) {
+				LOG.error("Failed to display image.", e);
+			}
+	        jline.writer().println();
+	        jline.writer().println("Version " + BuildVersion.current());
+		}
 	}
 
 	public static Path getCwd() {

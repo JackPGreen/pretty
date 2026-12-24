@@ -104,6 +104,7 @@ public final class PricliPopup {
 		});
 		
 		overlay = new Pane();
+		overlay.getStyleClass().add("pricli-overlay");
 		overlay.setBackground(new Background(new BackgroundFill(
 				ttyContext.getContainer().getUiToolkit().localColorToNativeColor(term.getViewport().getColors().getBG()),
 				CornerRadii.EMPTY, null)));
@@ -125,6 +126,7 @@ public final class PricliPopup {
 		};
 		
 		this.root = new ScrollableTerminal(ttyContext, term, contextMenu, () -> shell, On.CLI);
+		this.root.getStyleClass().add("pricli-root");
 		autoAlign();
 		
 		/* Bind to configuration */
